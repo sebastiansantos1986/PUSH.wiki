@@ -27,22 +27,36 @@ Copy your built binaries into the deployment payload:
 ```bash
 export DEBUG="/Users/yourname/Library/Developer/Xcode/DerivedData/PUSH-.../Build/Products/Debug"
 
-cp "$DEBUG/push-cli" PUSH-deployment/pkg-build/payload/Library/Management/PUSH/push-cli
-cp -r "$DEBUG/push-ui.app" PUSH-deployment/pkg-build/payload/Library/Management/PUSH/push-ui.app
+cp "$DEBUG/push-cli" PUSH-deployment-fixed/pkg-build/payload/Library/Management/PUSH/push-cli
+cp -r "$DEBUG/push-ui.app" PUSH-deployment-fixed/pkg-build/payload/Library/Management/PUSH/push-ui.app
 ```
 
 Add mist-cli to the payload:
 ```bash
-cp mist-cli.2.2.pkg PUSH-deployment/pkg-build/payload/Library/Management/PUSH/
+cp mist-cli.2.2.pkg PUSH-deployment-fixed/pkg-build/payload/Library/Management/PUSH/
 ```
 
-Your payload structure should look like:
+Your full deployment folder structure should look like this:
 ```
-pkg-build/payload/Library/Management/PUSH/
-├── config.yaml
-├── mist-cli.2.2.pkg
-├── push-cli
-└── push-ui.app
+PUSH-deployment-fixed/
+├── build-pkg.sh
+├── push-jamf-postinstall.sh
+├── push-uninstall.sh
+├── README.md
+└── pkg-build/
+    ├── scripts/
+    │   ├── preinstall
+    │   └── postinstall
+    └── payload/
+        └── Library/
+            ├── LaunchDaemons/
+            │   └── com.push.autoupdate.plist
+            └── Management/
+                └── PUSH/
+                    ├── config.yaml
+                    ├── mist-cli.2.2.pkg   ← copy here
+                    ├── push-cli           ← copy here
+                    └── push-ui.app        ← copy here
 ```
 
 ---
@@ -50,7 +64,7 @@ pkg-build/payload/Library/Management/PUSH/
 ## Step 3 — Build the pkg
 
 ```bash
-cd PUSH-deployment
+cd PUSH-deployment-fixed
 bash build-pkg.sh
 ```
 
