@@ -1,214 +1,322 @@
 # CLI Reference
 
-All commands use the full binary path `/Library/Management/PUSH/push-cli` or the symlink `push-cli` (available after installation).
+Every `push-cli` command, what it does, and when to use it. Run `push-cli --help` for the in-binary version of this list.
 
-Commands that modify state or system files require `sudo`.
+All install/auth/wallpaper commands require `sudo`. Read-only commands (`status`, `check`, `log show`) can run as the user.
 
----
-
-## Detection & Compliance
+## Detection & compliance
 
 ### `auto-check`
-Detect available updates and run the nudge schedule.
+Runs the full nudge schedule + Jamf EA report. This is what the LaunchDaemon calls every hour.
 
 ```bash
-sudo push-cli auto-check              # Normal run (respects alert window)
-sudo push-cli auto-check --force      # Force run regardless of schedule
-sudo push-cli auto-check --dry-run    # Detect only, don't write config
+sudo push-cli auto-check          # Normal run, respects alert window
+sudo push-cli auto-check --force  # Run regardless of alert window or weekday checks
+sudo push-cli auto-check --dry-run # Show what would happen, change nothing
 ```
 
-### `status`
-Show full compliance status including version, deferrals, schedule, daemon, and auth.
-
-```bash
-push-cli status
-```
-
-Output includes:
-- Current vs target macOS version
-- Deferral count and next nudge/toast times
-- Daemon interval and running state
-- Keychain credential status
+When `--force` is useful: testing config changes immediately, manual recon after fixing a stuck Mac.
 
 ### `check`
-Silent compliance check — useful for Jamf EA scripts.
+Silent compliance check. No output, exit code only.
 
 ```bash
-push-cli check
-# Exits 0 = compliant, 1 = non-compliant
+sudo push-cli check; echo $?
+# 0 = compliant
+# 1 = non-compliant
+# 2 = error reading state
 ```
 
----
+Designed for use in scripts and Jamf EA fallback paths.
+
+### `status`
+Human-readable compliance overview. Run anytime to see current state.
+
+```bash
+sudo push-cli status
+
+# Output:
+# Compliance:           Non-Compliant
+# Current macOS:        15.7.4
+# Target version:       26.4.1
+# Deadline:             2026-05-11T15:27:59Z (3 days)
+# Deferrals used:       1/7
+# Last auto-check:      2026-05-04T17:34:45Z
+# LaunchDaemon:         Loaded (running every 1h)
+# Wallpaper:            Enabled, last applied: non-compliant
+```
 
 ## Install
 
 ### `install`
-Start the full install workflow interactively.
+Begin the install workflow. Equivalent to the user clicking "Begin Upgrade" in the soft nudge.
 
 ```bash
-sudo push-cli install
+sudo push-cli install                  # Use saved password from keychain
+sudo push-cli install --user-prompt    # Force prompt for password (ignore saved)
 ```
+
+Sequence: preflight checks → download (if needed) → run startosinstall → reboot.
 
 ### `download`
-Download the installer without installing.
+Download installer only — don't begin install. Useful for staging downloads ahead of a deadline.
 
 ```bash
-sudo push-cli download                     # Auto method
-sudo push-cli download --method mist       # Force mist-cli
-sudo push-cli download --method native     # Force softwareupdate
-sudo push-cli download --beta              # Include beta builds
+sudo push-cli download
 ```
 
+Downloads land in `/Library/Management/PUSH/InstallerCache/` and persist across reboots.
+
 ### `install-extras`
-Install non-system updates (Safari, firmware, etc.).
+Run all non-OS updates in the background (Safari, XProtect, MRT, etc.). Skipped automatically by `auto-check` if `auto.autoInstallExtras: true`.
 
 ```bash
 sudo push-cli install-extras
 ```
 
----
-
-## Auth (Apple Silicon)
-
-### `auth set-password`
-Store local admin password in the System Keychain.
+### `install-safari`
+Install Safari update specifically (subset of `install-extras`).
 
 ```bash
-sudo push-cli auth set-password
-sudo push-cli auth set-password --account localadmin
+sudo push-cli install-safari
 ```
 
-### `auth show`
-Show credential status.
+## Authentication (Apple Silicon)
 
+Apple Silicon requires Secure-Token credentials to run `startosinstall`. PUSH supports two paths:
+
+**Path 1 — Admin-set password** (legacy approach):
 ```bash
-push-cli auth show
+sudo push-cli auth set-password --account localadmin
+# Enter password when prompted (input hidden)
+```
+
+**Path 2 — End-user password capture** (default in v1.1):
+The user's password is captured during soft-nudge engagement. No admin command needed.
+
+### `auth show`
+Show admin credential status.
+```bash
+sudo push-cli auth show
+# Output:
+# Admin account:       localadmin
+# Stored:              Yes
+# Last verified:       2026-05-01T10:23:11Z
+# Secure Token:        Yes
+```
+
+### `auth show-user-password`
+Show end-user password capture status.
+```bash
+sudo push-cli auth show-user-password
+# Output:
+# Captured:            Yes
+# Account:             sebastian.santos
+# Stored:              2026-05-04T22:15:30Z
+# Secure Token:        Yes
 ```
 
 ### `auth clear`
-Remove stored credentials from keychain.
-
+Remove all stored credentials.
 ```bash
-sudo push-cli auth clear
+sudo push-cli auth clear              # Clear admin
+sudo push-cli auth clear --user       # Clear user-saved password
+sudo push-cli auth clear --all        # Clear both
 ```
 
----
+### `auth set-password`
+Manually store admin password.
+```bash
+sudo push-cli auth set-password --account localadmin
+# Enter password (hidden input)
 
-## Daemon
+# Or pipe non-interactively (be careful with shell history)
+sudo push-cli auth set-password --account localadmin <<< "your-password"
+```
+
+## Wallpaper (compliance signaling)
+
+### `wallpaper enable` / `wallpaper disable`
+Convenience verbs that toggle `compliance.wallpaperEnabled`.
+
+```bash
+sudo push-cli wallpaper enable
+sudo push-cli wallpaper disable
+```
+
+### `wallpaper apply`
+Force-apply a specific wallpaper state. Ignores `wallpaperEnabled` setting.
+
+```bash
+sudo push-cli wallpaper apply compliant
+sudo push-cli wallpaper apply non-compliant
+sudo push-cli wallpaper apply auto       # Decide based on current vs target
+```
+
+### `wallpaper status`
+Show wallpaper config and last-applied state.
+
+```bash
+sudo push-cli wallpaper status
+
+# Output:
+# 🖼  Compliance Wallpaper
+# ──────────────────────────────────────────────────
+#   Enabled:                 Yes
+#   Last applied state:      non-compliant
+#   Compliant image:         /Library/Management/PUSH/Compliance-Background/compliant.jpg
+#     Exists:                ✅
+#   Non-compliant image:     /Library/Management/PUSH/Compliance-Background/non-compliant.jpg
+#     Exists:                ✅
+#   desktoppr binary:        /usr/local/bin/desktoppr
+#     Installed:             ✅
+#   desktoppr installer:     /Library/Management/PUSH/Compliance-Background/desktoppr.pkg
+#     Bundled:               ✅
+#   Background color:        #020C19
+#   Scale mode:              fit
+```
+
+### `wallpaper install-desktoppr`
+Force lazy-install of desktoppr from bundled .pkg.
+
+```bash
+sudo push-cli wallpaper install-desktoppr
+```
+
+Normally fires automatically when `wallpaper apply` is first called and desktoppr isn't installed.
+
+## LaunchDaemon
 
 ### `install-daemon`
-Install the LaunchDaemon that runs `auto-check` on a schedule.
+Install the LaunchDaemon. The .pkg installer does this automatically — only run manually if it's missing.
 
 ```bash
-sudo push-cli install-daemon                  # Default: every 1 hour
-sudo push-cli install-daemon --interval 2h    # Every 2 hours
-sudo push-cli install-daemon --interval 30m   # Every 30 minutes (testing)
+sudo push-cli install-daemon                     # Default: every 1 hour
+sudo push-cli install-daemon --interval 2h       # Custom interval
+# Valid intervals: 1h, 2h, 4h, 8h, 12h, 24h
 ```
 
-Valid intervals: `1m, 5m, 30m, 1h, 2h, 4h, 8h, 12h, 24h`
-
 ### `uninstall-daemon`
-Remove the LaunchDaemon.
+Remove and unload the LaunchDaemon.
 
 ```bash
 sudo push-cli uninstall-daemon
 ```
 
----
-
-## Config
+## Configuration
 
 ### `config show`
-Show the full config file.
-
+Print the entire config.yaml.
 ```bash
-push-cli config show
+sudo push-cli config show
 ```
 
-### `config get`
-Get a specific config value.
-
+### `config get <key>`
+Read a single key.
 ```bash
-push-cli config get schedule.alertStartHour
-push-cli config get update.maxDeferrals
+sudo push-cli config get update.targetVersion
+sudo push-cli config get compliance.wallpaperEnabled
+sudo push-cli config get uptime.enabled
 ```
 
-### `config set`
-Set a config value.
+Keys use dot notation. Top-level sections: `update`, `auto`, `ui`, `toast`, `schedule`, `preflight`, `jamf`, `compliance`, `uptime`.
 
+### `config set <key> <value>`
+Write a single key. Preserves comments and YAML formatting.
 ```bash
-sudo push-cli config set schedule.alertStartHour 9
+sudo push-cli config set update.targetVersion "26.4.1"
+sudo push-cli config set jamf.reportEAAfterCheck false
 sudo push-cli config set toast.position "bottomRight"
-sudo push-cli config set preflight.minDiskSpaceGB 50
-sudo push-cli config set toast.message 'Your message here'
 ```
 
 ### `config validate`
-Validate the config file for errors.
-
+Parse the file and report syntax errors.
 ```bash
-push-cli config validate
+sudo push-cli config validate
+# Output: ✓ Config is valid
+# Or:     ✗ Line 47: invalid YAML — unexpected character ':'
 ```
 
----
+## Popups (testing UI without waiting)
 
-## Popups (Testing)
-
-Manually trigger any popup state for testing or screenshots.
+Useful for verifying UI changes without waiting for real triggers.
 
 ```bash
 sudo push-cli popup softNudge
 sudo push-cli popup hardBlock
 sudo push-cli popup toast
-sudo push-cli popup passwordPrompt
-sudo push-cli popup downloading --download-progress 0.42 --download-subtitle "Downloading macOS… 42%"
+sudo push-cli popup downloading --download-progress 0.5
 sudo push-cli popup installing
-sudo push-cli popup rebooting
-sudo push-cli popup compliant
+sudo push-cli popup preflightDisk --disk-available 8 --disk-required 40
 sudo push-cli popup error --error "Something went wrong"
-sudo push-cli popup preflightDisk --disk-available 8.5 --disk-required 40
-sudo push-cli popup preflightPower
+sudo push-cli popup uptimeWarning
+sudo push-cli popup uptimeForce
+sudo push-cli popup passwordCapture
+sudo push-cli popup datePicker
 ```
 
----
+All of these dismiss without affecting state — pure UI dry-runs.
 
 ## Maintenance
 
 ### `reset`
-Reset state — useful for testing.
-
+Clear runtime state. Useful when testing.
 ```bash
-sudo push-cli reset                   # Reset everything
-sudo push-cli reset --deferrals-only  # Reset deferral count only
+sudo push-cli reset                       # Reset everything
+sudo push-cli reset --deferrals-only      # Reset just the deferral counter
+sudo push-cli reset --deadline-only       # Clear deadline (will recalculate next check)
 ```
 
-### `log`
-
+### `log show`
+Print the main log.
 ```bash
-push-cli log show      # Show full log
-push-cli log tail      # Live tail
-push-cli log clear     # Clear log
+push-cli log show
+push-cli log show --tail 100              # Last 100 lines only
+```
+
+### `log tail`
+Live-tail the log.
+```bash
+push-cli log tail                          # Follow main log
+push-cli log tail --daemon                 # Follow LaunchDaemon stdout
+```
+
+### `log clear`
+Truncate the log file (keeps it open for the daemon).
+```bash
+sudo push-cli log clear
 ```
 
 ### `report`
-Generate a compliance report.
-
+Generate an HTML compliance report. Output lands in `/tmp/push-report.html`.
 ```bash
-push-cli report          # Human-readable
-push-cli report --json   # JSON format
-push-cli report --csv    # CSV format
+sudo push-cli report
 ```
 
 ### `self-update`
-Check for and apply PUSH updates.
-
+Check for and apply PUSH updates (placeholder — currently checks GitHub releases).
 ```bash
-push-cli self-update --check    # Check only (exit 1 = update available)
-sudo push-cli self-update       # Download and apply update
+sudo push-cli self-update
 ```
 
 ### `--version`
 ```bash
 push-cli --version
-# push-cli v1.1.0
+# Output: PUSH 1.1.0 (build 5a9980c, May 2026)
 ```
+
+## Exit codes
+
+| Code | Meaning |
+|---|---|
+| 0 | Success / compliant |
+| 1 | Non-compliant (for `check`) / generic error |
+| 2 | Configuration error |
+| 3 | Permissions error (need sudo) |
+| 4 | Preflight failure (disk, battery, network) |
+| 5 | Auth/credential failure |
+| 6 | Install command failed (mist-cli or startosinstall) |
+| 7 | startosinstall returned exit 7 (auth/secure-token issue) |
+| 8 | User cancelled |
+
+These are stable across PUSH versions — scripts can rely on them.
