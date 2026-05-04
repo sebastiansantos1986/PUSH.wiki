@@ -1,54 +1,99 @@
 # PUSH — Proactive Update Scheduling Helper
 
-PUSH is a macOS update enforcement tool for Jamf-managed environments. It nudges users to install required macOS updates through a series of escalating UI prompts, from friendly toasts to hard blocks when deadlines pass.
+PUSH is a macOS update enforcement tool for Jamf-managed environments. It detects available macOS updates, nudges users to install them through escalating UI prompts, and triggers forced installs when deadlines pass — all while reporting compliance state back to Jamf for fleet-wide visibility.
 
-## What PUSH Does
+**Current status:** v1.1 pilot-ready (May 2026). End-to-end verified on Apple Silicon VMs upgrading 15.0 → 26.4.1.
 
-- Detects available macOS updates automatically via Apple's native tools
-- Shows users a friendly notification (toast) every hour
-- Shows a daily soft nudge popup requesting they update
-- Escalates to a hard block when the deadline passes or deferrals are exhausted
-- Downloads major upgrades using mist-cli for reliability
-- Reports compliance status back to Jamf Pro
+## What PUSH does
 
-## Quick Navigation
+- **Detects updates** automatically via Apple's `mdmclient` and `softwareupdate`
+- **Nudges users** with hourly toasts and daily soft-nudge popups within the configured alert window
+- **Lets users schedule** their own install time, capped at the deadline
+- **Forces install** silently when the deadline passes (mist-cli + startosinstall)
+- **Captures end-user password** during soft-nudge engagement (no admin password sharing required)
+- **Switches desktop wallpaper** when Macs fall in or out of compliance
+- **Monitors uptime** and sends reboot reminders for Macs that stay up too long
+- **Reports to Jamf** via Extension Attributes after every check, with auto-recon
+
+## Quick navigation
 
 | Page | Description |
-|------|-------------|
-| [[Installation]] | Building, packaging, and deploying PUSH |
-| [[Configuration]] | Full config.yaml reference |
-| [[User-Experience]] | All popup states with screenshots |
-| [[CLI-Reference]] | Every command explained |
-| [[Apple-Silicon-Setup]] | Keychain password configuration |
-| [[Jamf-Integration]] | EA, smart groups, post-install scripts |
-| [[Troubleshooting]] | Common issues and log reading |
+| --- | --- |
+| [Installation](Installation) | Building, packaging, and deploying PUSH |
+| [Configuration](Configuration) | Full config.yaml reference |
+| [User-Experience](User-Experience) | All popup states with screenshots |
+| [CLI-Reference](CLI-Reference) | Every command explained |
+| [Apple-Silicon-Setup](Apple-Silicon-Setup) | Keychain password configuration |
+| [Jamf-Integration](Jamf-Integration) | EA, Smart Groups, automation scripts |
+| [Troubleshooting](Troubleshooting) | Common issues and log reading |
 
-## How It Works
+## How it works
 
 ```
-LaunchDaemon fires every 1 hour
-         ↓
-Detect update via mdmclient + softwareupdate
-         ↓
-First detection → softNudge + set deadline
-         ↓
-Every hour → toast notification
-Every day  → softNudge popup
-         ↓
-User clicks "Begin Upgrade"
-         ↓
-Preflight: disk space, battery, network
-         ↓
-mist-cli download (major) or softwareupdate (minor)
-         ↓
-startosinstall → machine reboots → upgrade complete
-         ↓
-jamf recon → EA updated → marked compliant
+LaunchDaemon fires (every 1h)
+    ↓
+auto-check runs
+    ↓
+mdmclient + softwareupdate detect updates
+    ↓
+First detection?
+    YES → set deadline (5d minor / 7d major), show softNudge
+    NO  → continue lifecycle
+    ↓
+Within alert window (default 8am–6pm, weekdays)?
+    NO  → quiet mode (Jamf EA still updates)
+    YES → continue
+    ↓
+Past deadline?
+    YES → forced install (silent, mist-cli + startosinstall)
+          ↓ (skipped if user is in active screen-share)
+    NO  → toast every hour, soft nudge once per day
+    ↓
+User engages soft nudge:
+    "Begin Upgrade"     → preflight → install
+    "Schedule"          → date picker (capped at deadline)
+    "Later"             → deferral counted, schedule continues
+    ↓
+Install starts
+    ↓
+caffeinate prevents sleep
+    ↓
+mist-cli download (major) OR softwareupdate (minor)
+    ↓
+startosinstall → reboot
+    ↓
+Mac comes back at target version
+    ↓
+Next auto-check → jamf recon → EA shows "Compliant"
+    ↓
+Wallpaper transitions to compliant background
 ```
 
 ## Requirements
 
 - macOS 13.0 Ventura or later
-- Jamf Pro (recommended)
-- mist-cli 2.2+ for major upgrades
+- Apple Silicon (Intel currently untested)
+- Jamf Pro (recommended for fleet visibility)
+- mist-cli 2.2+ (bundled in deployment .pkg, lazy-installed at first use)
+- desktoppr (bundled, lazy-installed if wallpaper switching is enabled)
 - Xcode 15+ to build from source
+
+## Repository structure
+
+The repo contains four related top-level folders:
+
+| Folder | Purpose |
+|---|---|
+| `push-cli/`, `push-ui/` | Swift source for the daemon and UI app |
+| `PUSH-deployment-fixed/` | Package builder — produces the installable .pkg |
+| `jamf-setup/` | Automation script that creates the EA and Smart Groups in Jamf |
+| `jamf-ea-fix/` | Automation script that updates existing EA scripts in Jamf |
+
+## Acknowledgements
+
+Built on the shoulders of the Mac Admins community. Real thanks to the people behind:
+- **mist-cli** by Nindi Gill
+- **desktoppr** by Armin Briegel
+- **SOFA** by Mac Admins Open Source
+- **nudge** by Erik Gomez and contributors
+- **super (S.U.P.E.R.M.A.N.)** by Kevin M. White
