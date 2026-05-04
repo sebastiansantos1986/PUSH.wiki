@@ -1,174 +1,223 @@
 # Configuration
 
-The config file lives at `/Library/Management/PUSH/config.yaml`. It is created automatically when the pkg is installed and can be customized via Jamf post-install script or the `push-cli config set` command.
+PUSH reads its policy from `/Library/Management/PUSH/config.yaml`. Edit it directly with `vim`/`nano`, or via `push-cli config set`.
 
----
+This page documents every config section. For runtime state (deferral counts, deadlines, install progress), see `state.json` — that's runtime data, not policy.
 
-## View & Edit Config
+## Quick reference
 
 ```bash
-# Show full config
-push-cli config show
+# View entire config
+sudo push-cli config show
 
-# Get a specific value
-push-cli config get schedule.alertStartHour
+# Get one key
+sudo push-cli config get update.targetVersion
 
-# Set a value
-sudo push-cli config set schedule.alertStartHour 9
+# Set one key
+sudo push-cli config set update.targetVersion "26.4.1"
 
-# Validate config
-push-cli config validate
+# Validate the file
+sudo push-cli config validate
 ```
 
----
-
-## Full Reference
-
-### `update` — Update Settings
+## update — version targeting
 
 ```yaml
 update:
-  targetVersion: ""                    # Set automatically by auto-check
-  macOSName: "macOS"                   # Set automatically (e.g. "macOS Tahoe")
-  releaseType: "major"                 # "major" or "minor" — set automatically
-  deadline: ""                         # ISO8601 date — set automatically
-  maxDeferrals: 3                      # Max times user can defer
-  toastIntervalSeconds: 3600           # Toast every 1 hour
-  nudgeIntervalSeconds: 86400          # Nudge once per day (24 hours)
-  silentInstallAfterDeadline: false    # Install silently when deadline passes
-  forceRestartAfterInstall: false      # Force restart after minor update
-  requirePasswordOnAppleSilicon: true  # Prompt for password on M-series Macs
-  selfUpdateURL: ""                    # URL to check for PUSH updates
+  targetVersion: ""              # Required. Set to enforce this version (e.g. "26.4.1")
+  deadline: ""                   # Auto-calculated. Override with ISO 8601: "2026-05-15T17:00:00Z"
+  maxDeferrals: 5                # Default. Overridden by auto.minorMaxDeferrals/majorMaxDeferrals
+  toastIntervalSeconds: 3600     # 1 hour between toasts
+  nudgeIntervalSeconds: 86400    # 24 hours between soft nudges
+  requirePasswordOnAppleSilicon: true  # Apple Silicon needs creds for major upgrade
 ```
 
-### `ui` — User Interface
+**`targetVersion`** — the version PUSH considers compliant. Macs at or above this are compliant. Macs below are non-compliant and get the nudge cycle.
+
+**`deadline`** — When the deadline passes, PUSH transitions from "polite nudges" to "forced install." Leave empty to use auto-calculated deadlines from the `auto:` section.
+
+## auto — detection and deadlines
+
+```yaml
+auto:
+  enabled: true
+  intervalSeconds: 3600          # LaunchDaemon runs auto-check every hour
+  
+  # Deadline rules
+  minorDeadlineDays: 5           # Days from first detection until deadline (minor)
+  majorDeadlineDays: 7           # Days from first detection until deadline (major)
+  minorMaxDeferrals: 5
+  majorMaxDeferrals: 7
+  
+  # Forced install behavior
+  autoInstallAfterDeadline: true # Force install when deadline passes
+  skipDuringMeetings: true       # Skip forced install during active screen-share
+  
+  # Update filtering
+  minorOnly: false               # If true, never offer major upgrades
+  skipBetas: true                # Ignore beta/RC builds
+  # skipVersions: ["15.3.1"]     # Skip specific buggy versions
+  
+  # Auto-install non-system updates (Safari, XProtect, etc.)
+  autoInstallExtras: true        # No nudges, just install in background
+  
+  # Admin webhooks
+  adminWebhookURL: ""            # Slack/Teams webhook for first-detection alerts
+  notifyAdminOnDetection: false
+  notifyOnInstallComplete: false
+```
+
+**Deadline math:** First time PUSH detects a non-compliant Mac, it stamps the deadline as `today + minorDeadlineDays` (or `majorDeadlineDays` if a major upgrade is available). Once stamped, the deadline is locked — re-detection doesn't reset it.
+
+**`skipDuringMeetings`** suppresses both nudges AND post-deadline forced installs during active screen-share (detected via `screencapture` background processes). Once screen-share ends, the next auto-check picks up where it left off.
+
+## ui — popup messaging
 
 ```yaml
 ui:
   appName: "Software Update Required"
-  orgName: ""                          # Your org name (shown in some messages)
-  logoPath: ""                         # Custom logo path (replaces app icon)
-  accentColorHex: "#0A84FF"            # Button and accent color
-  popupWidth: 540                      # Popup width in points
-  itContactEmail: ""                   # Shown in error and hard block screens
-  itContactPhone: ""
-  helpURL: ""                          # Opens when user clicks help
-
-  # Messages — supports \n for line breaks, - for bullet points
-  majorMessage: "A major macOS upgrade is required..."
-  minorMessage: "A security update is available..."
-  deadlineMessage: "Your Mac must be updated immediately..."
-  installingMessage: "Installation in progress..."
-  alreadyUpToDateMessage: "Your Mac is running the required version."
-
-  # Button labels
-  installMajorButtonLabel: "Begin Upgrade"
-  installMinorButtonLabel: "Install Now"
-  deferButtonLabel: "Remind Me Later"
-
-  requireDeferralReason: false         # Ask user why they're deferring
-  hardBlockFullscreen: false           # Frost overlay covering all screens
+  
+  # Headline messages
+  majorMessage: "A major macOS upgrade is required to keep your Mac secure."
+  minorMessage: "A security update is available for your Mac."
+  
+  # Deadline messaging
+  deadlineMessage: "Your Mac must be updated immediately.\n\nSave your work and click Install Now to begin. The update takes 45–60 minutes."
+  
+  # Branding
+  accentColor: "#0A84FF"          # Hex color for buttons/accents
+  orgName: "Forcepoint"           # Shown in popup title and reports
+  iconPath: ""                    # Custom icon (default: macOS Software Update icon)
+  
+  # Date picker behavior
+  allowScheduling: true           # Show "Schedule" button in soft nudge
+  schedulingMaxDays: 7            # Max days user can schedule out (capped at deadline)
+  
+  # Deferral reasons (optional)
+  requireDeferralReason: false    # If true, ask user why they're deferring
 ```
 
-### `toast` — Toast Notification
+## toast — notification banner
 
 ```yaml
 toast:
-  position: "topRight"                 # topRight, topLeft, bottomRight, bottomLeft
+  position: "topRight"            # topRight, topLeft, bottomRight, bottomLeft
   width: 420
-  screenMargin: 16
-  cornerRadius: 16
-  showCloseButton: true
-  showDeferButton: true
-  installButtonLabel: "Install Now"
-  deferButtonLabel: "Later"
-  soundName: "Funk"                    # macOS system sound name, or "" for silent
-  message: ""                          # Custom body. Empty = default personalized message
-                                       # Use \n for line breaks, - for bullets
+  message: ""                     # Custom toast message; empty = use default from ui.minorMessage
+  durationSeconds: 8              # How long the toast stays on screen
 ```
 
-### `schedule` — Alert Window
+## schedule — when to show UI
 
 ```yaml
 schedule:
-  alertStartHour: 8                    # Only show UI from 8am
-  alertEndHour: 18                     # Only show UI until 6pm
-  skipWeekends: true                   # No popups on Saturday/Sunday
-  skipDuringMeetings: true             # Detect active camera/screen share
-  skipOnVPN: false                     # Skip nudge/toast when on VPN
+  alertStartHour: 8               # 24h format. Don't show nudges before this hour
+  alertEndHour: 18                # Don't show nudges after this hour
+  skipWeekends: true              # No nudges Sat/Sun
+  skipDuringMeetings: true        # Suppress nudges during screen-share
+  
+  # Holiday calendar (optional)
+  holidayDates: []                # ["2026-12-25", "2026-12-26"] — no nudges these days
 ```
 
-### `preflight` — Pre-Install Checks
+**Important:** `schedule` only affects NUDGES (toasts and soft-nudge popups). Post-deadline forced installs ignore the schedule by default — the deadline IS the schedule.
+
+## preflight — install pre-checks
 
 ```yaml
 preflight:
-  powerCheckTimeoutMinutes: 5          # How long to wait for AC power
-  minDiskSpaceGB: 40                   # Minimum free space required
-  diskSpaceLearnMoreURL: ""            # Custom URL for disk space help
-  minBatteryPercent: 0                 # 0 = disabled
-  checkNetworkReachability: true       # Ping Apple servers before download
-  skipOnVPN: false                     # Skip install preflight on VPN
+  minDiskSpaceGB: 40              # Minimum free space before install starts
+  minBatteryPercent: 0            # 0 = disabled. 50 = require battery ≥ 50% if on battery
+  requireACPower: false           # If true, refuse to install on battery
+  requireWiFi: false              # If true, refuse on Ethernet (rare)
 ```
 
-### `auto` — Auto Detection
+If preflight fails, PUSH shows an error popup with the specific reason ("Need 40GB free, have 8GB available") and waits for the user to remediate.
 
-```yaml
-auto:
-  enabled: true                        # Enable automatic update detection
-  enforceMinimumMajorVersion: 0        # Force upgrade to this major version (0 = off)
-  minorOnly: false                     # Only enforce minor updates
-  skipBetas: true                      # Ignore beta/RC releases
-  minorDeadlineDays: 5                 # Days until minor update deadline
-  majorDeadlineDays: 30                # Days until major upgrade deadline
-  minorMaxDeferrals: 5
-  majorMaxDeferrals: 3
-  adminWebhookURL: ""                  # POST compliance data here on detection
-  notifyAdminOnDetection: false
-  notifyOnDeadlineHit: true
-  notifyOnDeferralExhausted: true
-  notifyOnInstallComplete: true
-```
-
-### `jamf` — Jamf Integration
+## jamf — Jamf Pro integration
 
 ```yaml
 jamf:
-  url: ""                              # Jamf Pro URL (e.g. https://yourorg.jamfcloud.com)
-  eaName: "OS Update Compliance"       # Extension Attribute name
+  url: ""                         # https://yourtenant.jamfcloud.com
   binaryPath: "/usr/local/bin/jamf"
-  reportEAAfterCheck: true             # Update EA after every auto-check run
-  clientId: ""                         # OAuth client ID (Jamf Pro 10.48+)
-  clientSecret: ""
-  accountName: ""                      # Legacy API account (if not using OAuth)
-  accountPassword: ""
-  computerId: ""                       # Override — auto-detected via serial number
+  eaName: "PUSH — OS Update Compliance EA"   # Must match name in Jamf web UI
+  reportEAAfterCheck: true        # Run `jamf recon` after every auto-check
+  reconAfterUpgrade: true         # Run `jamf recon` immediately after successful upgrade
 ```
 
-### `auth` — Apple Silicon Auth
+**`reportEAAfterCheck: true`** is the default. PUSH triggers `jamf recon` after each auto-check, which causes Jamf to re-collect the EA value. The EA itself is a script-type EA in Jamf that reads PUSH's `state.json`.
+
+## compliance — wallpaper switching
 
 ```yaml
-auth:
-  localAccount: ""                     # Local admin account name
-  localPassword: ""                    # ⚠️ Use keychain instead — see Apple Silicon Setup
+compliance:
+  wallpaperEnabled: true          # Default in pilot builds
+  
+  # Image paths (must exist for wallpaper to apply)
+  compliantWallpaper:    "/Library/Management/PUSH/Compliance-Background/compliant.jpg"
+  nonCompliantWallpaper: "/Library/Management/PUSH/Compliance-Background/non-compliant.jpg"
+  
+  # Display settings
+  wallpaperBackgroundColor: "020C19"  # Hex (no #) — fills letterbox if wallpaper doesn't fit
+  wallpaperScale: "fit"           # fit, fill, stretch, center
+  
+  # desktoppr binary (lazy-installed)
+  desktopprPath:    "/usr/local/bin/desktoppr"
+  desktopprPkgPath: "/Library/Management/PUSH/Compliance-Background/desktoppr.pkg"
 ```
 
-### `debug` — Testing
+PUSH only applies wallpaper transitions on STATE CHANGES, not every auto-check. State is tracked in `state.json` as `lastAppliedWallpaperState`. Manual `push-cli wallpaper apply <state>` commands always fire regardless.
 
-```yaml
-debug:
-  dryRun: false                        # Detect updates but don't install
-  testToastIntervalMinutes: 0          # Override toast interval for testing
-  testNudgeIntervalMinutes: 0          # Override nudge interval for testing
-```
-
----
-
-## Using \n in Messages
-
-All message fields support `\n` for line breaks and `- ` for bullet points:
-
+Convenience verbs:
 ```bash
-sudo push-cli config set toast.message 'Hello!\n\nmacOS Tahoe is available.\n\n- Enhanced security\n- Better performance\n\nInstallation takes 30-45 minutes.'
+sudo push-cli wallpaper enable      # Set compliance.wallpaperEnabled = true
+sudo push-cli wallpaper disable     # Set compliance.wallpaperEnabled = false
 ```
 
-> **Note:** Use single quotes in zsh to prevent shell interpretation of `!` and `\n`.
+## uptime — reboot reminders
+
+```yaml
+uptime:
+  enabled: false                  # Default off — opt-in feature
+  
+  # Two-phase thresholds (in days)
+  warningThresholdDays: 14        # Show warning popup when uptime exceeds this
+  forceThresholdDays: 21          # Show forced reboot timer when uptime exceeds this
+  
+  # Force timer behavior
+  forceTimerSeconds: 600          # 10-minute countdown before auto-reboot
+  
+  # Skip conditions
+  skipDuringMeetings: true        # Don't pop up during screen-share
+```
+
+When enabled:
+- **Below warningThresholdDays:** silent
+- **warningThresholdDays to forceThresholdDays:** soft popup once per day asking user to restart
+- **Above forceThresholdDays:** modal with countdown — auto-reboots when timer hits zero
+
+Uptime monitoring SKIPS when an OS update is also pending — PUSH doesn't want to compete with itself. The OS update flow takes priority.
+
+## How config keys are read
+
+`push-cli config get` reads from disk every time. There's no caching, so changes take effect immediately on the next auto-check.
+
+`push-cli config set` rewrites the entire YAML file with the new value. Comments and ordering are preserved. If you edit by hand and break the syntax, `config validate` will tell you exactly which line is wrong.
+
+## Migrating from older configs
+
+If you upgrade from a pre-v1.1 build, the new pkg's postinstall preserves your existing `config.yaml`. New keys (`compliance:`, `uptime:`) won't appear automatically — but PUSH treats their absence as defaults (`wallpaperEnabled: false`, `uptime.enabled: false`).
+
+To get the new keys with their default values, copy them from the bundled `config.yaml`:
+```bash
+# View the version that ships with the pkg
+cat /Library/Management/PUSH/config.yaml.bundled    # Created by postinstall as a reference
+```
+
+Or just use `config set`:
+```bash
+sudo push-cli config set compliance.wallpaperEnabled true
+sudo push-cli config set uptime.enabled true
+sudo push-cli config set uptime.warningThresholdDays 14
+sudo push-cli config set uptime.forceThresholdDays 21
+```
