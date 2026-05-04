@@ -1,135 +1,168 @@
 # Installation
 
----
+PUSH ships as a single signed .pkg that installs both binaries (`push-cli` and `push-ui.app`), the LaunchDaemon, and the bundled mist-cli installer. All you do on the target Mac is run the installer.
 
-## Prerequisites
-
-- Xcode 15 or later
-- [mist-cli 2.2+](https://github.com/ninxsoft/mist-cli/releases) pkg file
-- Jamf Pro (for fleet deployment)
-- macOS 13+ on target machines
-
----
-
-## Step 1 — Build from Source
-
-1. Open `PUSH.xcodeproj` in Xcode
-2. Select the **push-cli** scheme → **Product → Build** (⌘B)
-3. Select the **push-ui** scheme → **Product → Build** (⌘B)
-4. Note your DerivedData path (shown in Xcode build log)
-
----
-
-## Step 2 — Prepare the Deployment Package
-
-Copy your built binaries into the deployment payload:
+## TL;DR
 
 ```bash
-export DEBUG="/Users/yourname/Library/Developer/Xcode/DerivedData/PUSH-.../Build/Products/Debug"
-
-cp "$DEBUG/push-cli" PUSH-deployment-fixed/pkg-build/payload/Library/Management/PUSH/push-cli
-cp -r "$DEBUG/push-ui.app" PUSH-deployment-fixed/pkg-build/payload/Library/Management/PUSH/push-ui.app
+sudo /usr/sbin/installer -pkg PUSH-1.1.0.pkg -target /
 ```
 
-Add mist-cli to the payload:
-```bash
-cp mist-cli.2.2.pkg PUSH-deployment-fixed/pkg-build/payload/Library/Management/PUSH/
-```
+That's it. Postinstall hooks set up the LaunchDaemon, create the symlink at `/usr/local/bin/push-cli`, and lazy-install mist-cli on first use.
 
-Your full deployment folder structure should look like this:
-```
-PUSH-deployment-fixed/
-├── build-pkg.sh
-├── push-jamf-postinstall.sh
-├── push-uninstall.sh
-├── README.md
-└── pkg-build/
-    ├── scripts/
-    │   ├── preinstall
-    │   └── postinstall
-    └── payload/
-        └── Library/
-            ├── LaunchDaemons/
-            │   └── com.push.autoupdate.plist
-            └── Management/
-                └── PUSH/
-                    ├── config.yaml
-                    ├── mist-cli.2.2.pkg   ← copy here
-                    ├── push-cli           ← copy here
-                    └── push-ui.app        ← copy here
-```
-
----
-
-## Step 3 — Build the pkg
+## Building the .pkg
 
 ```bash
+# 1. Open the project in Xcode
+open PUSH.xcodeproj
+
+# 2. Build both targets
+#    - Select push-cli scheme, build (⌘B)
+#    - Select push-ui scheme, build (⌘B)
+#    Output lands in DerivedData
+
+# 3. Build the .pkg
 cd PUSH-deployment-fixed
-bash build-pkg.sh
+./build-pkg.sh
 ```
 
-This creates `PUSH-1.1.0.pkg` which includes:
-- push-cli binary
-- push-ui.app
-- mist-cli installer
-- Default config.yaml
-- LaunchDaemon plist
+The build-pkg.sh script:
+- Finds the latest Debug build in DerivedData
+- Copies push-cli and push-ui.app into the payload
+- Bundles mist-cli.pkg (downloaded from ninxsoft/mist-cli releases)
+- Bundles desktoppr.pkg (downloaded from scriptingosx/desktoppr releases)
+- Bundles compliance wallpaper images from `Compliance-Background/`
+- Generates `PUSH-1.1.0.pkg` (~3.9MB unsigned)
 
----
+For production, sign and notarize with `--sign "Developer ID Installer: Your Org"`.
 
-## Step 4 — Deploy via Jamf
+## Deployment paths
 
-1. Upload `PUSH-1.1.0.pkg` to **Jamf Pro → Packages**
-2. Create a **Policy** targeting your Mac fleet
-3. Add the package to the policy
-4. Add your post-install script (see [[Jamf-Integration]])
-5. Set the trigger to **Recurring Check-in** or **Enrollment Complete**
-6. Deploy
-
-The postinstall script automatically:
-- Installs mist-cli from the bundled pkg
-- Loads the LaunchDaemon (runs every hour)
-- Creates `/usr/local/bin/push-cli` symlink
-- Logs all steps to `/Library/Management/PUSH/logs/push.log`
-
----
-
-## Manual Install (Testing)
+### Path 1 — Manual install (dev/testing)
 
 ```bash
-sudo mkdir -p /Library/Management/PUSH
-sudo cp push-cli /Library/Management/PUSH/
-sudo cp -r push-ui.app /Library/Management/PUSH/
-sudo chmod +x /Library/Management/PUSH/push-cli
-sudo /Library/Management/PUSH/push-cli install-daemon --interval 1h
+# On the target Mac
+sudo /usr/sbin/installer -pkg PUSH-1.1.0.pkg -target /
+
+# Verify
+sudo /Library/Management/PUSH/push-cli status
 ```
 
----
+### Path 2 — Jamf policy (production)
 
-## Verify Installation
+1. **Upload the .pkg to Jamf**
+   - Settings → Computer Management → Packages → New
+   - Upload `PUSH-1.1.0.pkg`
+
+2. **Create a policy**
+   - Computers → Policies → New
+   - General: name, trigger (typically Recurring Check-in or a custom trigger), frequency
+   - Packages: add `PUSH-1.1.0.pkg`
+   - Scope: target Smart Group or test users
+   - Save and enable
+
+3. **Optional: post-install configuration**
+   - Add a Script payload that runs after the package installs
+   - Use this to set per-environment config like `update.targetVersion`, `jamf.url`, `jamf.eaName`
+
+   Example post-install script:
+   ```bash
+   #!/bin/bash
+   /Library/Management/PUSH/push-cli config set update.targetVersion "26.4.1"
+   /Library/Management/PUSH/push-cli config set jamf.url "https://yourtenant.jamfcloud.com"
+   /Library/Management/PUSH/push-cli config set jamf.eaName "PUSH — OS Update Compliance EA"
+   ```
+
+## What the installer does
+
+The .pkg's postinstall script:
+
+1. Creates `/Library/Management/PUSH/` if missing
+2. Copies binaries:
+   - `/Library/Management/PUSH/push-cli` (root daemon)
+   - `/Library/Management/PUSH/push-ui.app` (user-facing UI)
+3. Copies the bundled `config.yaml` (only if not already present — never overwrites your edits)
+4. Creates symlink `/usr/local/bin/push-cli → /Library/Management/PUSH/push-cli`
+5. Loads the LaunchDaemon at `/Library/LaunchDaemons/com.push.autoupdate.plist`
+6. Creates `/Library/Management/PUSH/Compliance-Background/` and copies wallpaper assets
+7. Runs `push-cli auto-check` immediately so first inventory is fast
+
+## File layout after install
+
+```
+/Library/Management/PUSH/
+├── push-cli                          # Daemon binary
+├── push-ui.app/                      # UI popup app
+├── config.yaml                       # Policy config (operator-edited)
+├── state.json                        # Runtime state (created on first run)
+├── logs/
+│   ├── push.log                      # Main log
+│   └── push-cli.log                  # Daemon stdout
+└── Compliance-Background/
+    ├── compliant.jpg
+    ├── non-compliant.jpg
+    ├── desktoppr.pkg                 # Lazy-installed if wallpaperEnabled: true
+    └── mist-cli.pkg                  # Lazy-installed on first download
+/Library/LaunchDaemons/
+└── com.push.autoupdate.plist         # LaunchDaemon, runs every hour
+/usr/local/bin/
+└── push-cli → /Library/Management/PUSH/push-cli  # Symlink
+```
+
+## Verifying a fresh install
 
 ```bash
-/Library/Management/PUSH/push-cli --version
-# push-cli v1.1.0
+# Confirm binaries are in place
+ls -la /Library/Management/PUSH/push-cli /Library/Management/PUSH/push-ui.app
 
-/Library/Management/PUSH/push-cli status
-# Shows compliance status, schedule, daemon info
+# Confirm LaunchDaemon is loaded
+sudo launchctl list | grep com.push
+
+# Confirm symlink works
+which push-cli         # → /usr/local/bin/push-cli
+push-cli --version
+
+# Run an auto-check manually
+sudo push-cli auto-check
 ```
 
----
+## Updating PUSH
 
-## Uninstall
+Re-running the installer with a newer .pkg performs an in-place upgrade:
+```bash
+sudo /usr/sbin/installer -pkg PUSH-1.2.0.pkg -target /
+```
+
+The postinstall preserves your `config.yaml` and `state.json`. Only binaries and bundled assets are replaced.
+
+## Uninstalling
+
+The deployment folder includes `push-uninstall.sh`:
 
 ```bash
-sudo bash push-uninstall.sh              # Full removal
-sudo bash push-uninstall.sh --keep-logs  # Preserve logs
-sudo bash push-uninstall.sh --keep-mist  # Keep mist-cli installed
+sudo bash PUSH-deployment-fixed/push-uninstall.sh              # Full removal
+sudo bash PUSH-deployment-fixed/push-uninstall.sh --keep-logs  # Preserve logs
+sudo bash PUSH-deployment-fixed/push-uninstall.sh --keep-mist  # Preserve mist-cli install
 ```
 
-The uninstaller removes:
-- LaunchDaemon
-- push-cli and push-ui.app
-- Keychain credentials
-- All /tmp/push-* temp files
-- mist-cli (unless --keep-mist)
-- pkg receipts
+This:
+- Unloads and removes the LaunchDaemon
+- Deletes `/Library/Management/PUSH/`
+- Removes the symlink at `/usr/local/bin/push-cli`
+- Optionally removes mist-cli (`/usr/local/bin/mist`)
+
+## Troubleshooting install failures
+
+**"Package is not signed" warning on macOS 13+:**
+- Sign the .pkg with a Developer ID Installer cert before deploying via Jamf
+- For dev/testing only: right-click .pkg → Open → confirm dialog
+
+**Postinstall fails silently:**
+- Check `/var/log/install.log` for errors during install
+- Re-run the .pkg with verbose flag: `sudo installer -pkg PUSH-1.1.0.pkg -target / -verbose`
+
+**LaunchDaemon won't load:**
+- Verify plist permissions: `ls -la /Library/LaunchDaemons/com.push.autoupdate.plist` should show `-rw-r--r-- root:wheel`
+- Check launchctl errors: `sudo launchctl bootstrap system /Library/LaunchDaemons/com.push.autoupdate.plist`
+
+See [Troubleshooting](Troubleshooting) for runtime issues.
