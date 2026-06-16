@@ -4,7 +4,7 @@ Apple Silicon Macs (M1/M2/M3/M4) require user credentials with a Secure Token to
 
 ## The Secure Token problem
 
-On Apple Silicon, only accounts with a Secure Token can authorize OS upgrades. macOS asks for the password of such an account when running `startosinstall`. PUSH automates this by capturing the password ahead of time and storing it in the System Keychain.
+On Apple Silicon, only accounts with a Secure Token can authorize OS upgrades. macOS asks for the password of such an account when running `startosinstall`. PUSH automates this by capturing the password ahead of time and storing it in Keychain.
 
 **A Secure Token is granted to:**
 - The first user account created on the Mac (typically the user)
@@ -28,17 +28,15 @@ The user's existing account already has a Secure Token (assuming standard setup)
 2. User clicks ANY button (Begin Upgrade / Schedule / Later)
 3. If no password is saved yet, a password capture dialog appears
 4. User enters their Mac password (the same one used to log in)
-5. PUSH stores it in the System Keychain
+5. PUSH validates it locally and stores it in the user's login Keychain
 6. Future nudges don't re-prompt
 
 **Verifying it worked:**
 ```bash
 sudo push-cli auth show-user-password
 # Output:
-# Captured:            Yes
-# Account:             sebastian.santos
-# Stored:              2026-05-04T22:15:30Z
-# Secure Token:        Yes
+# Console user:        sebastian.santos
+# Status:              Saved and valid
 ```
 
 ### Path 2 — Admin-set password (legacy)
@@ -86,7 +84,7 @@ sudo push-cli auth show
 
 When `push-cli install` runs, it tries credentials in this order:
 
-1. **Saved user password** (Path 1) — if `auth show-user-password` reports "Captured: Yes"
+1. **Saved user password** (Path 1) — if `auth show-user-password` reports "Saved and valid"
 2. **Saved admin password** (Path 2) — if `auth show` reports "Stored: Yes"
 3. **Interactive prompt** (last resort) — modal asks user to enter password right now
 
@@ -116,7 +114,7 @@ Exit code 7 from startosinstall = authentication failure. The credentials provid
 sudo push-cli auth show
 sudo push-cli auth show-user-password
 
-# If both say "Stored: No" — no credentials yet. User hasn't engaged with a soft nudge.
+# If both say no usable credentials exist — no credentials yet. User hasn't engaged with a soft nudge.
 # If saved password is wrong — most common cause. User changed their Mac password but didn't update PUSH.
 ```
 
@@ -124,11 +122,15 @@ sudo push-cli auth show-user-password
 - Path 1: prompt user to re-engage soft nudge, will re-capture
 - Path 2: re-run `sudo push-cli auth set-password`
 
-### Saved password disappeared
+### Saved password is no longer valid
 
-Sometimes Path 1 reports "Captured: Yes" right after capture, but later reports "Captured: No". This is a real bug we've seen on VMs in pilot testing. Likely keychain access issue. Investigation pending.
+If the user changes their Mac password, the saved Keychain item may no longer validate.
 
-**Workaround:** re-engage with the soft nudge to re-capture. The user clicks "Later" → password re-prompted (if missing) → saved again.
+**Fix:** show the password prompt again so PUSH can validate and save the new password:
+```bash
+sudo push-cli popup passwordPrompt
+sudo push-cli auth show-user-password
+```
 
 ### "User not in passwd database"
 
@@ -147,24 +149,24 @@ If PUSH's saved password isn't accepted, the `startosinstall` falls through to F
 ## Security considerations
 
 **Where the password is stored:**
-- System Keychain (not the user's login keychain)
+- User login Keychain
 - Encrypted at rest with the Mac's hardware key
-- Accessible only by `root` and explicitly-listed binaries
-- PUSH's binary is the only one in the access list
+- Validated before being saved
 
 **What PUSH does NOT do:**
 - Store the password in plaintext anywhere on disk
 - Send the password over the network (it's only used locally to feed startosinstall)
 - Write the password to logs (passwords are redacted in all log output)
+- Write the password to `/tmp` or any handoff file
 
 **Auditing access:**
 ```bash
 # Show what's in the keychain entry (without exposing the password itself)
-sudo security find-generic-password -s "PUSH" -a "userPassword"
+sudo push-cli auth show-user-password
 # Output shows metadata but NOT the password
 ```
 
-The password CAN be retrieved by anyone with `root` on the Mac. That's a fundamental property of the System Keychain — it's no different from how mdmclient or other Apple tools store credentials. If your threat model includes root-level compromise, this isn't your problem to solve here.
+The password can be used by privileged local code on the Mac. That's a fundamental property of storing credentials for unattended OS installs. PUSH keeps it out of config files, temp files, shell command strings, and logs.
 
 ## When you can skip credentials entirely
 

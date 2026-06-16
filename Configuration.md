@@ -183,20 +183,31 @@ uptime:
   # Two-phase thresholds (in days)
   warningThresholdDays: 14        # Show warning popup when uptime exceeds this
   forceThresholdDays: 21          # Show forced reboot timer when uptime exceeds this
+  maxDeferrals: 3                 # Deferrals allowed before force phase
+  promptIntervalDays: 1           # Days between warning prompts after Later
   
   # Force timer behavior
   forceTimerSeconds: 600          # 10-minute countdown before auto-reboot
   
   # Skip conditions
-  skipDuringMeetings: true        # Don't pop up during screen-share
+  skipDuringMeeting: true         # Delay force restart during meeting/screen-share
 ```
 
 When enabled:
 - **Below warningThresholdDays:** silent
-- **warningThresholdDays to forceThresholdDays:** soft popup once per day asking user to restart
-- **Above forceThresholdDays:** modal with countdown — auto-reboots when timer hits zero
+- **warningThresholdDays to forceThresholdDays:** soft popup asking user to restart
+- **User clicks Later:** next prompt is delayed by `promptIntervalDays`
+- **Deferrals exhausted or forceThresholdDays reached:** modal with countdown — auto-reboots when timer hits zero
 
-Uptime monitoring SKIPS when an OS update is also pending — PUSH doesn't want to compete with itself. The OS update flow takes priority.
+The uptime check runs during `auto-check` even when macOS is already current. If an OS update is pending, PUSH skips the separate uptime reminder because the update install will handle the reboot.
+
+Useful commands:
+```bash
+sudo push-cli reboot status
+sudo push-cli reboot check
+sudo push-cli reboot reset
+sudo push-cli reboot nudge
+```
 
 ## How config keys are read
 
@@ -220,4 +231,6 @@ sudo push-cli config set compliance.wallpaperEnabled true
 sudo push-cli config set uptime.enabled true
 sudo push-cli config set uptime.warningThresholdDays 14
 sudo push-cli config set uptime.forceThresholdDays 21
+sudo push-cli config set uptime.promptIntervalDays 1
+sudo push-cli config set uptime.maxDeferrals 3
 ```

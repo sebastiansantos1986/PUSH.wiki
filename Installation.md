@@ -1,6 +1,6 @@
 # Installation
 
-PUSH ships as a single signed .pkg that installs both binaries (`push-cli` and `push-ui.app`), the LaunchDaemon, and the bundled mist-cli installer. All you do on the target Mac is run the installer.
+PUSH ships as a single .pkg that installs both binaries (`push-cli` and `push-ui.app`), the LaunchDaemon, bundled helper installers, and optional compliance wallpaper assets. All you do on the target Mac is run the installer.
 
 ## TL;DR
 
@@ -8,7 +8,7 @@ PUSH ships as a single signed .pkg that installs both binaries (`push-cli` and `
 sudo /usr/sbin/installer -pkg PUSH-1.1.0.pkg -target /
 ```
 
-That's it. Postinstall hooks set up the LaunchDaemon, create the symlink at `/usr/local/bin/push-cli`, and lazy-install mist-cli on first use.
+That's it. Postinstall hooks set up the LaunchDaemon, create the symlink at `/usr/local/bin/push-cli`, install bundled `mist-cli` if present, and leave `desktoppr` ready for lazy install when wallpaper switching is enabled.
 
 ## Building the .pkg
 
@@ -29,12 +29,20 @@ cd PUSH-deployment-fixed
 The build-pkg.sh script:
 - Finds the latest Debug build in DerivedData
 - Copies push-cli and push-ui.app into the payload
-- Bundles mist-cli.pkg (downloaded from ninxsoft/mist-cli releases)
-- Bundles desktoppr.pkg (downloaded from scriptingosx/desktoppr releases)
+- Bundles `mist-cli.pkg` if present in the payload
+- Bundles `desktoppr.pkg` if present in `Compliance-Background/`
 - Bundles compliance wallpaper images from `Compliance-Background/`
 - Generates `PUSH-1.1.0.pkg` (~3.9MB unsigned)
 
 For production, sign and notarize with `--sign "Developer ID Installer: Your Org"`.
+
+Before building a production package, confirm these files exist in the payload:
+```bash
+ls -la pkg-build/payload/Library/Management/PUSH/mist-cli.pkg
+ls -la pkg-build/payload/Library/Management/PUSH/Compliance-Background/desktoppr.pkg
+ls -la pkg-build/payload/Library/Management/PUSH/Compliance-Background/compliant.jpg
+ls -la pkg-build/payload/Library/Management/PUSH/Compliance-Background/non-compliant.jpg
+```
 
 ## Deployment paths
 
@@ -85,7 +93,8 @@ The .pkg's postinstall script:
 4. Creates symlink `/usr/local/bin/push-cli → /Library/Management/PUSH/push-cli`
 5. Loads the LaunchDaemon at `/Library/LaunchDaemons/com.push.autoupdate.plist`
 6. Creates `/Library/Management/PUSH/Compliance-Background/` and copies wallpaper assets
-7. Runs `push-cli auto-check` immediately so first inventory is fast
+7. Installs bundled `mist-cli.pkg` if present
+8. Runs `push-cli auto-check` immediately so first inventory is fast
 
 ## File layout after install
 
@@ -94,6 +103,7 @@ The .pkg's postinstall script:
 ├── push-cli                          # Daemon binary
 ├── push-ui.app/                      # UI popup app
 ├── config.yaml                       # Policy config (operator-edited)
+├── mist-cli.pkg                      # Installed by postinstall if bundled
 ├── state.json                        # Runtime state (created on first run)
 ├── logs/
 │   ├── push.log                      # Main log
@@ -101,8 +111,7 @@ The .pkg's postinstall script:
 └── Compliance-Background/
     ├── compliant.jpg
     ├── non-compliant.jpg
-    ├── desktoppr.pkg                 # Lazy-installed if wallpaperEnabled: true
-    └── mist-cli.pkg                  # Lazy-installed on first download
+    └── desktoppr.pkg                 # Lazy-installed if wallpaperEnabled: true
 /Library/LaunchDaemons/
 └── com.push.autoupdate.plist         # LaunchDaemon, runs every hour
 /usr/local/bin/
@@ -123,7 +132,15 @@ which push-cli         # → /usr/local/bin/push-cli
 push-cli --version
 
 # Run an auto-check manually
-sudo push-cli auto-check
+sudo push-cli auto-check --force
+
+# Confirm bundled helpers/assets are present
+ls -la /Library/Management/PUSH/mist-cli.pkg
+ls -la /Library/Management/PUSH/Compliance-Background/
+
+# Confirm reboot policy commands work
+sudo push-cli reboot status
+sudo push-cli reboot check
 ```
 
 ## Updating PUSH

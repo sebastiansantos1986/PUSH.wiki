@@ -56,11 +56,11 @@ sudo push-cli popup toast
 
 ## Password Prompt
 
-Appears on Apple Silicon Macs when no password is stored in the System Keychain. Required for `startosinstall` to authenticate.
+Appears on Apple Silicon Macs when no valid user password is saved in Keychain. Required for `startosinstall` to authenticate.
 
 ![Password Prompt](screenshots/password.png)
 
-> **Tip:** Store the password in advance using `push-cli auth set-password` to skip this prompt entirely.
+> **Tip:** Check the saved-password status with `sudo push-cli auth show-user-password`.
 
 ```bash
 sudo push-cli popup passwordPrompt
@@ -132,6 +132,35 @@ Appears for minor updates that require a quick restart (native pending update pa
 
 ```bash
 sudo push-cli popup rebooting
+```
+
+---
+
+## Uptime Restart Reminder
+
+Appears when `uptime.enabled` is true and the Mac has been running longer than `uptime.warningThresholdDays`.
+
+- **Later** — records a reboot deferral and waits `uptime.promptIntervalDays` before prompting again
+- **Restart Now** — restarts the Mac in the automatic `auto-check` flow
+
+```bash
+sudo push-cli reboot nudge
+```
+
+Manual `reboot nudge` is safe for testing and does not restart unless `--restart` is included.
+
+---
+
+## Forced Uptime Restart
+
+Appears when the Mac reaches `uptime.forceThresholdDays` or uses all `uptime.maxDeferrals`.
+
+- Countdown uses `uptime.forceTimerSeconds`
+- Automatic `auto-check` flow restarts when the countdown completes
+- Force restart can be delayed during meetings if `uptime.skipDuringMeeting` is true
+
+```bash
+sudo push-cli reboot force --timer 300
 ```
 
 ---

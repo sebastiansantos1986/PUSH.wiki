@@ -34,6 +34,12 @@ LaunchDaemon fires (every 1h)
     ↓
 auto-check runs
     ↓
+reboot/uptime policy evaluates
+    ↓
+Over threshold and no update install pending?
+    YES → show restart reminder or forced countdown
+    NO  → continue update lifecycle
+    ↓
 mdmclient + softwareupdate detect updates
     ↓
 First detection?

@@ -203,6 +203,47 @@ sudo profiles list | grep -i "wallpaper\|desktop"
 
 If found: PUSH's wallpaper change won't stick because MDM re-applies on every login. Choose one or the other.
 
+## Reboot / uptime issues
+
+### "Mac is over the restart threshold, but no prompt appears"
+
+Check the reboot policy state:
+```bash
+sudo push-cli reboot status
+sudo push-cli reboot check
+```
+
+If `reboot check` says `quiet`, look at `Next prompt`. The user may have already clicked **Later**, so PUSH is waiting until `uptime.promptIntervalDays` has passed.
+
+For a clean test:
+```bash
+sudo push-cli reboot reset
+sudo push-cli auto-check --force
+```
+
+To show the popup immediately without touching the schedule:
+```bash
+sudo push-cli reboot nudge
+```
+
+Manual `reboot nudge` does not restart the Mac after **Restart Now** unless you add `--restart`.
+
+### "`reboot nudge` says Restart not triggered"
+
+That is expected for manual testing:
+```bash
+sudo push-cli reboot nudge
+# User chose Restart Now
+# Restart not triggered. Add --restart if you want this command to restart after user approval.
+```
+
+Use this only when you want the manual command to restart after approval:
+```bash
+sudo push-cli reboot nudge --restart
+```
+
+The automatic `auto-check` flow does restart when the user chooses **Restart Now**.
+
 ## Jamf integration issues
 
 ### "EA shows blank in Jamf"

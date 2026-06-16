@@ -7,7 +7,7 @@ All install/auth/wallpaper commands require `sudo`. Read-only commands (`status`
 ## Detection & compliance
 
 ### `auto-check`
-Runs the full nudge schedule + Jamf EA report. This is what the LaunchDaemon calls every hour.
+Runs update detection, the reboot/uptime policy, and Jamf EA reporting. This is what the LaunchDaemon calls every hour.
 
 ```bash
 sudo push-cli auto-check          # Normal run, respects alert window
@@ -15,7 +15,7 @@ sudo push-cli auto-check --force  # Run regardless of alert window or weekday ch
 sudo push-cli auto-check --dry-run # Show what would happen, change nothing
 ```
 
-When `--force` is useful: testing config changes immediately, manual recon after fixing a stuck Mac.
+When `--force` is useful: testing config changes immediately, manual recon after fixing a stuck Mac, or immediately evaluating the reboot threshold. If macOS is already current, `auto-check` still evaluates the uptime policy when `uptime.enabled` is true.
 
 ### `check`
 Silent compliance check. No output, exit code only.
@@ -110,10 +110,8 @@ Show end-user password capture status.
 ```bash
 sudo push-cli auth show-user-password
 # Output:
-# Captured:            Yes
-# Account:             sebastian.santos
-# Stored:              2026-05-04T22:15:30Z
-# Secure Token:        Yes
+# Console user:        sebastian.santos
+# Status:              Saved and valid
 ```
 
 ### `auth clear`
@@ -185,6 +183,62 @@ sudo push-cli wallpaper install-desktoppr
 
 Normally fires automatically when `wallpaper apply` is first called and desktoppr isn't installed.
 
+## Reboot / uptime policy
+
+These commands control the standalone restart reminder policy for Macs that stay up too long. This policy is separate from macOS update enforcement, so it can still prompt users even when the Mac is already up to date.
+
+### `reboot status`
+Show the current uptime policy and state.
+```bash
+sudo push-cli reboot status
+# Output:
+# Enabled:                 Yes
+# Current uptime:          7 days
+# Warning threshold:       5 days
+# Force threshold:         20 days
+# Deferrals:               1 / 3
+# Remaining deferrals:     2
+# Next prompt:             2026-06-17T16:22:16Z
+```
+
+### `reboot check`
+Evaluate the policy without showing a popup.
+```bash
+sudo push-cli reboot check
+# quiet
+# warning: uptime=7d, deferralsRemaining=2
+# force: uptime=20d, timer=600s
+```
+
+`quiet` can mean the Mac is below the threshold, the next prompt time has not arrived yet, or a skip condition is active.
+
+### `reboot nudge`
+Show the friendly restart reminder popup now.
+```bash
+sudo push-cli reboot nudge
+```
+
+Manual `reboot nudge` is safe for testing: if the user clicks **Restart Now**, the command does not restart unless `--restart` is included.
+
+```bash
+sudo push-cli reboot nudge --restart
+```
+
+### `reboot force`
+Show the forced restart countdown popup now.
+```bash
+sudo push-cli reboot force --timer 300
+```
+
+Manual `reboot force` is also safe for testing unless `--restart` is included. The automatic `auto-check` flow does restart after the force countdown completes.
+
+### `reboot defer`, `reboot reset`, `reboot now`
+```bash
+sudo push-cli reboot defer             # Record one reboot deferral
+sudo push-cli reboot reset             # Clear reboot deferrals and next prompt time
+sudo push-cli reboot now --confirm     # Restart this Mac immediately
+```
+
 ## LaunchDaemon
 
 ### `install-daemon`
@@ -249,10 +303,9 @@ sudo push-cli popup downloading --download-progress 0.5
 sudo push-cli popup installing
 sudo push-cli popup preflightDisk --disk-available 8 --disk-required 40
 sudo push-cli popup error --error "Something went wrong"
-sudo push-cli popup uptimeWarning
-sudo push-cli popup uptimeForce
-sudo push-cli popup passwordCapture
-sudo push-cli popup datePicker
+sudo push-cli popup passwordPrompt
+sudo push-cli popup rebootNudge
+sudo push-cli popup rebootForce
 ```
 
 All of these dismiss without affecting state — pure UI dry-runs.
