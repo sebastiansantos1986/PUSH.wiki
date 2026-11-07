@@ -41,3 +41,7 @@ Uptime policy and an OS installation restart are separate contexts. Use `popup r
 The current policy disables password-capture prompts. Missing managed authorization is reported for IT. It does not ask an end user to supply a login password as an installation fallback.
 
 Historical screenshots remain in the wiki repository. They are not evidence of the current layout or validation of current button behavior.
+
+## Current additions
+
+[Deadline Recovery](Deadline-Recovery) explains failed post-deadline attempts with persistent guarded countdowns. [JamfCheckIn](JamfCheckIn) is the only employee menu app; there is no second PUSH menu. [Wallpaper and History](Wallpaper-and-History) separates actual delivery evidence from attempted launches. Fresh policy does not restrict reminders to working hours unless `schedule.respectAlertWindow` is enabled.

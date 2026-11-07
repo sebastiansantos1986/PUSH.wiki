@@ -3,7 +3,12 @@
 - [Home](Home)
 - [Installation](Installation)
 - [PUSH Admin](PUSH-Admin)
-- [Readiness & Next Action](Readiness)
+- [Configured Client Builder](Configured-Client-Builder)
+- [Deployment Profiles](Deployment-Profiles)
+- [JamfCheckIn](JamfCheckIn)
+- [Deadline Recovery](Deadline-Recovery)
+- [Wallpaper and History](Wallpaper-and-History)
+- [Readiness](Readiness)
 - [Configuration](Configuration)
 - [User Experience](User-Experience)
 - [CLI Reference](CLI-Reference)
@@ -14,6 +19,6 @@
 - [Testing](Testing)
 - [Troubleshooting](Troubleshooting)
 
-[Download test release](https://github.com/sebastiansantos1986/PUSH/releases/tag/v1.6.0-readiness)
+[Download test release](https://github.com/sebastiansantos1986/PUSH/releases/tag/v1.9.1-admin-1.1.0)
 
 Developer: Sebastian Santos

@@ -1,6 +1,6 @@
 # Troubleshooting
 
-Developer: Sebastian Santos · PUSH engine 1.6.0 / Admin 0.5.0.
+Developer: Sebastian Santos · PUSH engine 1.9.1 / Admin 1.1.0 / JamfCheckIn 1.1.0.
 
 Start with **PUSH Admin → Readiness → Refresh**. It reads local information only. Review whether a result is installed policy, saved evidence or an actual service observation before choosing the next action.
 
@@ -77,3 +77,7 @@ A nonempty YAML `update.deadline` is authoritative, including when an older expi
 | Main log | `logs/push.log` |
 
 Previous-package backups are under `/Library/Management/PUSH-backups`; configuration-edit backups are under `config-backups`. Keep logs/state private when they identify users or your environment. Copy summary is intended for a concise readiness report; it does not run a fresh check.
+
+## Complete package and startup
+
+Generic client installation preserves existing YAML and pauses monitoring; configured installation replaces reviewed YAML and uses the selected paused/live mode. Live configured jobs wait five minutes for the first check. Read `configured-activation.json`, service status and scheduled results rather than assuming install success means active monitoring. An expired explicit deadline can apply to new targets until cleared. Missing authorization is an IT setup result, not a user-password prompt. JamfCheckIn starts at next login or can be opened manually after install.

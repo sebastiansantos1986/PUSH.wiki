@@ -46,3 +46,7 @@ The repository preserves earlier helpers under:
 These historical deployment/integration flows were not validated against the 1.6.0 local-test package. Review their source, API permissions, target environment and any dry-run output before applying changes. The current test installer is built with `Packaging/build-local-package.sh`, not the historical 1.1.7 package flow.
 
 Keep tenant secrets out of YAML, command arguments, GitHub and support summaries. For managed authorization, use [Apple Silicon Setup](Apple-Silicon-Setup).
+
+## Current deployment path
+
+Use [Configured Client Builder](Configured-Client-Builder) for one client installer, and [Deployment Profiles](Deployment-Profiles) for MDM scope. PUSH Admin is IT-only. [JamfCheckIn](JamfCheckIn) displays saved PUSH status and queues guarded update requests; its existing Jamf administrator actions remain separate.

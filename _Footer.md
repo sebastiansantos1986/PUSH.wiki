@@ -1,1 +1,1 @@
-PUSH engine 1.6.0 · PUSH Admin 0.5.0 · [Test release](https://github.com/sebastiansantos1986/PUSH/releases/tag/v1.6.0-readiness) · [Source and MIT license](https://github.com/sebastiansantos1986/PUSH) · Developer: Sebastian Santos
+Developer: Sebastian Santos · Engine 1.9.1 / Admin 1.1.0 / JamfCheckIn 1.1.0 · Local test prerelease; production signing and managed pilot remain.

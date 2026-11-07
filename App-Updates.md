@@ -1,6 +1,6 @@
 # Approved App Updates
 
-Developer: Sebastian Santos · PUSH engine 1.6.0 / Admin 0.5.0.
+Developer: Sebastian Santos · PUSH engine 1.9.1 / Admin 1.1.0 / JamfCheckIn 1.1.0.
 
 App management is opt-in. Current supported app IDs:
 

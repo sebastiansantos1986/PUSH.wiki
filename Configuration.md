@@ -1,6 +1,6 @@
 # Configuration
 
-Developer: Sebastian Santos · PUSH engine 1.6.0 / Admin 0.5.0.
+Developer: Sebastian Santos · PUSH engine 1.9.1 / Admin 1.1.0 / JamfCheckIn 1.1.0.
 
 PUSH uses `/Library/Management/PUSH/config.yaml` for managed YAML. PUSH Admin can import, validate, edit, export and apply a draft. Readiness reports installed settings, not that draft.
 
@@ -46,6 +46,7 @@ update:
   autoInstallAfterDeadline: false
   silentInstallAfterDeadline: false
 schedule:
+  respectAlertWindow: false
   alertStartHour: 8
   alertEndHour: 18
   skipWeekends: true
@@ -83,3 +84,9 @@ sudo /Library/Management/PUSH/push-cli config set entra.enabled true
 `config set` can add supported missing fields/sections to older YAML. It writes a previous-configuration backup and rejects unsupported keys/types. It changes the installed file; it is not an Admin draft edit. Review module dependencies and global dry-run before expecting live behavior.
 
 Do not store user/admin passwords or API secrets in YAML or shell arguments. See [Apple Silicon Setup](Apple-Silicon-Setup). App and registration policy examples are on their dedicated pages.
+
+## Current recovery, wallpaper and menu settings
+
+See [Deadline Recovery](Deadline-Recovery), [Wallpaper and History](Wallpaper-and-History), and [JamfCheckIn](JamfCheckIn). `schedule.respectAlertWindow` defaults false for fresh policy: saved working hours/weekdays apply only when enabled. Meeting/session/installer gates remain separate. Explicit YAML deadline overrides persist until deliberately cleared.
+
+Configured packages replace YAML after backup; generic clients preserve it. See [Configured Client Builder](Configured-Client-Builder).
