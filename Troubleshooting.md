@@ -1,382 +1,79 @@
 # Troubleshooting
 
-Common issues, how to diagnose them, and how to read PUSH's logs. If you hit something not covered here, check the log first.
+Developer: Sebastian Santos · PUSH engine 1.6.0 / Admin 0.5.0.
 
-## Reading the logs
+Start with **PUSH Admin → Readiness → Refresh**. It reads local information only. Review whether a result is installed policy, saved evidence or an actual service observation before choosing the next action.
 
-PUSH writes two log files:
+## No hourly toast
 
-```
-/Library/Management/PUSH/logs/push.log         # Main log — everything PUSH does
-/Library/Management/PUSH/logs/push-cli.log     # Daemon stdout/stderr
-```
+1. Confirm the installed version and Readiness monitor status.
+2. A missing or paused monitor cannot deliver a due reminder. The test installer intentionally pauses both monitors.
+3. Confirm automatic macOS policy is enabled and global dry-run is off only when you intend live behavior.
+4. Check working hours/weekdays, meeting restrictions, the logged-in session and installation activity.
+5. Review the next toast and full-prompt times. The daily full prompt can take precedence and reset the next toast.
 
-**Quick commands:**
-```bash
-# Last 50 lines of main log
-sudo push-cli log show --tail 50
+A saved “Now (due)” value is eligibility, not evidence that a popup was delivered. Enabling monitoring can activate automatic installation policy too; inspect the deadline/settings first.
 
-# Live-tail (follow as new lines arrive)
-sudo push-cli log tail
+## Monitor says unknown or overdue
 
-# Search for errors
-sudo grep -i "error\|fail" /Library/Management/PUSH/logs/push.log | tail
-```
+Unknown means the service query could not establish the state; it is not equivalent to stopped. Overdue means a loaded service lacks a recent scheduled result. Manual checks do not refresh that background history.
 
-**Log format:**
-```
-[2026-05-04T17:34:45Z] [DEBUG] [AutoCheck] Starting (dry-run:false force:true)
-```
+Loaded · not yet verified is expected before a new 1.6.0 scheduled result is recorded. If it persists beyond the expected interval, inspect saved check reasons and logs. A service plist alone is not confirmation that launchd loaded it.
 
-- ISO 8601 UTC timestamp
-- Log level: `DEBUG`, `INFO`, `WARN`, `ERROR`
-- Component name in brackets
-- Message
+## Popup command waits, but no window appears
 
-## Daemon issues
+Use a local, logged-in graphical session. Verify `push-ui.app` is installed beside the current CLI under `/Library/Management/PUSH`. Run one manual preview at a time; preview launches can close an existing PUSH popup.
 
-### "LaunchDaemon isn't running"
+The current launcher has bounded startup/response waits and records failures separately from choices. Use the current package rather than combining an old UI binary with a new CLI. Inspect recent logs:
 
 ```bash
-# Check if it's loaded
-sudo launchctl list | grep com.push
-# Should output: <PID>  0  com.push.autoupdate
-
-# If empty, daemon not loaded
-sudo launchctl bootstrap system /Library/LaunchDaemons/com.push.autoupdate.plist
-
-# If still failing, check plist syntax
-plutil -lint /Library/LaunchDaemons/com.push.autoupdate.plist
+sudo /Library/Management/PUSH/push-cli log show --lines 100
 ```
 
-### "Daemon loaded but not running"
+Do not diagnose it by starting `auto-check --force`; that can perform real deadline actions.
 
-If the daemon shows `0  com.push.autoupdate` (PID is `-` or missing), it's loaded but not actively executing. This is normal between intervals — the daemon runs every hour, then exits.
+## Later reports Install, or Schedule reports toast timeout
 
-To verify it's actually firing, check the log timestamps:
-```bash
-sudo grep "AutoCheck.*Starting" /Library/Management/PUSH/logs/push.log | tail
-```
+Those responses were addressed in the updated button mapping and popup flow. Confirm version 1.6.0 and reinstall the matching current CLI/UI pair if necessary. Re-test with `popup toast` or `popup softNudge`, not a live notification. Record the exact state, clicked button and CLI response. A Schedule choice belongs to the reminder picker; toast timeout is a separate result.
 
-You should see entries roughly an hour apart. If the gaps are much longer, something's wrong.
+## Awaiting reboot verification
 
-### "Daemon loaded with PID, but stuck"
+PUSH can retain staging metadata after an installer completes while waiting to verify the OS after reboot. A force command does not bypass this protection. Check installation activity and the intended target with IT before retrying. Do not blindly delete state or reset installation flags just to make another workflow start.
 
-If a PID is shown but the daemon hasn't logged anything new in hours:
+Corrupt saved installation state blocks action paths rather than silently treating the Mac as idle. Restore an appropriate backup after inspecting the cause; Readiness itself does not repair or overwrite state.
 
-```bash
-# Show its process tree
-ps -ef | grep push-cli
+## Password prompt
 
-# Kill stuck daemon (LaunchDaemon will restart it)
-sudo kill -9 <PID>
+PUSH disables end-user password-capture fallback. Terminal `sudo`, package installation and an administrator's explicit apply/provisioning action can still require admin authorization. Those are separate contexts.
 
-# Or force a fresh start
-sudo launchctl bootout system /Library/LaunchDaemons/com.push.autoupdate.plist
-sudo launchctl bootstrap system /Library/LaunchDaemons/com.push.autoupdate.plist
-```
+If an automatic credential diagnostic presents a Keychain dialog, cancel it, confirm the installed version and report the command. Current runtime Keychain operations are noninteractive; do not solve the issue by adding plaintext credentials to YAML. See [Apple Silicon Setup](Apple-Silicon-Setup).
 
-## Detection issues
+## Entra disabled, missing field or Not applicable
 
-### "PUSH says no updates available, but I know there are"
+- Enable the module in the draft/apply flow, or use `config set entra.enabled true` for a deliberate installed-policy edit.
+- Current `config set` supports adding known missing sections and fields with a backup. Unsupported keys/types are rejected.
+- Not applicable on an unenrolled Mac is expected. Test appearance with `entra preview --stage 1`.
+- Setup missing / unable to verify means IT prerequisites need review; do not repeatedly force notifications.
+- Registration detected locally does not mean cloud compliance was checked.
 
-PUSH detects via `mdmclient` (primary) and `softwareupdate` (fallback). Both can lag behind Apple's actual release.
+## App updates do not run
 
-```bash
-# Manual detection check
-sudo mdmclient AvailableOSUpdates
-sudo softwareupdate --list
+Review approvals, saved skipped/failed reasons, global dry-run, open apps and provider readiness. Missing apps are not installed; open apps are not force-quit. The provider must be administrator-managed, and the engine must validate the installed app/publisher. Readiness only checks provider-file presence and saved results. See [App Updates](App-Updates).
 
-# Force PUSH to re-check
-sudo push-cli auto-check --force
+## Deadline seems wrong
 
-# Check what PUSH last saw
-sudo push-cli log show | grep -i "available updates\|update detected"
-```
+A nonempty YAML `update.deadline` is authoritative, including when an older expired value was preserved. Clear/change it deliberately to use automatic grace periods. Generated deadlines are target-specific. Discovery does not erase an explicit administrator override.
 
-Common cause: this Mac hasn't been online long enough for Apple's update servers to respond. Wait 1-2 hours and re-check.
+## Diagnostic paths
 
-### "PUSH detected the wrong version"
+| Data | Path under `/Library/Management/PUSH` |
+| --- | --- |
+| Managed config | `config.yaml` (or supported JSON configuration) |
+| macOS state | `state.json` |
+| App results | `apps-state.json` |
+| Registration history | `entra-state.json` |
+| Isolated registration lab history | `entra-test-state.json` |
+| Passive check/monitor observations | `health/` |
+| Main log | `logs/push.log` |
 
-Usually a `targetVersion` mismatch.
-
-```bash
-# What's PUSH targeting?
-sudo push-cli config get update.targetVersion
-
-# What does Apple consider latest?
-sudo softwareupdate --list
-
-# Fix:
-sudo push-cli config set update.targetVersion "26.4.1"
-sudo push-cli auto-check --force
-```
-
-## Install issues
-
-### "Install fails with exit 7"
-
-`startosinstall` exit code 7 = authentication failure. Either the saved password is wrong or no Secure Token.
-
-See [Apple-Silicon-Setup#startosinstall-returned-exit-7](Apple-Silicon-Setup#startosinstall-returned-exit-7) for the full diagnosis.
-
-### "Install starts then aborts immediately"
-
-Most likely: preflight check failed mid-install.
-
-```bash
-sudo grep "Preflight" /Library/Management/PUSH/logs/push.log | tail -20
-```
-
-Look for "Preflight failed" with a reason. Common causes:
-- Disk space dropped below threshold during download
-- User unplugged from power mid-flow
-- Network disconnected
-
-### "Install runs but Mac never reboots"
-
-`startosinstall` should reboot automatically. If it didn't:
-
-```bash
-# Check if startosinstall is still running
-ps aux | grep startosinstall
-
-# Check its log output
-sudo log show --predicate 'subsystem == "com.apple.SoftwareUpdate"' --last 30m
-```
-
-Sometimes startosinstall hangs on Apple Silicon. Reboot manually to recover, then re-run `auto-check` post-reboot to determine state.
-
-### "Mac comes back at the same version"
-
-Means startosinstall never actually ran, OR it ran but failed silently.
-
-```bash
-# What does PUSH think happened?
-sudo push-cli status
-
-# What does state.json say?
-sudo cat /Library/Management/PUSH/state.json | python3 -m json.tool
-
-# Look for installStarted: true and installCompleted: false
-# That's the "started but never finished" state
-```
-
-Reset and retry:
-```bash
-sudo push-cli reset
-sudo push-cli auto-check --force
-```
-
-## Wallpaper issues
-
-### "Wallpaper switching not working"
-
-```bash
-# Is it enabled?
-sudo push-cli config get compliance.wallpaperEnabled
-
-# Is desktoppr installed?
-ls -la /usr/local/bin/desktoppr
-
-# Are the wallpaper files there?
-ls -la /Library/Management/PUSH/Compliance-Background/
-
-# Test manually
-sudo push-cli wallpaper apply non-compliant
-```
-
-Common causes:
-- `wallpaperEnabled: false`
-- desktoppr not installed (run `sudo push-cli wallpaper install-desktoppr`)
-- Wallpaper files missing or wrong path
-- Running with no console user (wallpaper applies via `launchctl asuser`, needs a logged-in user)
-
-### "Wallpaper applies but reverts immediately"
-
-This happens if some other tool (Jamf wallpaper management, MDM profile, etc.) is competing for control of the desktop.
-
-Check for MDM profiles:
-```bash
-sudo profiles list | grep -i "wallpaper\|desktop"
-```
-
-If found: PUSH's wallpaper change won't stick because MDM re-applies on every login. Choose one or the other.
-
-## Reboot / uptime issues
-
-### "Mac is over the restart threshold, but no prompt appears"
-
-Check the reboot policy state:
-```bash
-sudo push-cli reboot status
-sudo push-cli reboot check
-```
-
-If `reboot check` says `quiet`, look at `Next prompt`. The user may have already clicked **Later**, so PUSH is waiting until `uptime.promptIntervalDays` has passed.
-
-For a clean test:
-```bash
-sudo push-cli reboot reset
-sudo push-cli auto-check --force
-```
-
-To show the popup immediately without touching the schedule:
-```bash
-sudo push-cli reboot nudge
-```
-
-Manual `reboot nudge` does not restart the Mac after **Restart Now** unless you add `--restart`.
-
-### "`reboot nudge` says Restart not triggered"
-
-That is expected for manual testing:
-```bash
-sudo push-cli reboot nudge
-# User chose Restart Now
-# Restart not triggered. Add --restart if you want this command to restart after user approval.
-```
-
-Use this only when you want the manual command to restart after approval:
-```bash
-sudo push-cli reboot nudge --restart
-```
-
-The automatic `auto-check` flow does restart when the user chooses **Restart Now**.
-
-## Jamf integration issues
-
-### "EA shows blank in Jamf"
-
-```bash
-# Run the EA script manually to see what it returns
-sudo bash /Library/Management/PUSH/jamf-eas/ea-os-update-compliance.sh
-
-# (Or wherever you've stored the script — check the EA in Jamf web UI for the actual path)
-```
-
-If it returns `<result>...</result>` with content, the script works locally. The issue is then on Jamf's side:
-- Check the EA's script body in Jamf web UI matches your file
-- Force inventory: `sudo jamf recon`
-- Wait 30 seconds, refresh the Mac's inventory in Jamf
-
-### "EA shows old value"
-
-EAs only update on inventory recon. PUSH triggers `jamf recon` after every auto-check, but if recon is failing the EA stays stale.
-
-```bash
-# Manual recon
-sudo jamf recon
-
-# If recon fails, log will say why
-sudo cat /var/log/jamf.log | tail
-```
-
-### "Smart Group membership wrong"
-
-Smart Groups update when a Mac's inventory changes. If a Mac SHOULD be in a group but isn't:
-
-1. Check the Mac's actual EA value in Jamf web UI (Mac record → Inventory → Extension Attributes)
-2. Compare to the Smart Group's criteria
-3. If they should match but don't, force a recon: `sudo jamf recon`
-
-If a Mac is in MULTIPLE groups that should be mutually exclusive (e.g., both "Compliant" and "Past Deadline"), the Smart Group criteria are too loose. Fix the criteria in Jamf web UI:
-- "Compliant" should use `is "Compliant"` (exact match), not `like "Compliant"` (substring match — would also match "Non-Compliant")
-
-## Configuration issues
-
-### "Config changes don't take effect"
-
-```bash
-# Validate the file
-sudo push-cli config validate
-
-# Read what PUSH actually sees
-sudo push-cli config show
-```
-
-Common causes:
-- Edited file but didn't save
-- Editor added BOM or wrong encoding (use `vim` or `nano`, not Word/Pages)
-- Permissions wrong (`config.yaml` should be `root:wheel` `0644`)
-
-### "config get returns 'Unknown key' for new keys"
-
-If you upgraded from an older PUSH and `config get compliance.wallpaperEnabled` returns "Unknown key", the binary doesn't have that key yet.
-
-```bash
-# Check the binary has the new code
-sudo strings /Library/Management/PUSH/push-cli | grep "compliance.wallpaperEnabled"
-
-# If empty, upgrade the .pkg
-sudo /usr/sbin/installer -pkg PUSH-1.1.0.pkg -target /
-```
-
-## State issues
-
-### "Deferral count is wrong"
-
-```bash
-# What does state.json say?
-sudo cat /Library/Management/PUSH/state.json | python3 -m json.tool | grep deferral
-
-# Reset deferrals only
-sudo push-cli reset --deferrals-only
-```
-
-### "Deadline is wrong"
-
-```bash
-# What's stored?
-sudo push-cli config get update.deadline
-sudo cat /Library/Management/PUSH/state.json | python3 -m json.tool | grep deadline
-
-# Override manually
-sudo push-cli config set update.deadline "2026-05-15T17:00:00Z"
-
-# Or clear and re-detect
-sudo push-cli reset --deadline-only
-sudo push-cli auto-check --force
-```
-
-## Recovery
-
-### "Mac is stuck in some weird state, just reset everything"
-
-```bash
-# Nuclear option: reset all runtime state
-sudo push-cli reset
-
-# Force a fresh detection cycle
-sudo push-cli auto-check --force
-
-# Verify
-sudo push-cli status
-```
-
-This preserves config (your policies stay intact) but wipes deferrals, deadlines, install state, and last-applied wallpaper. Next auto-check rebuilds everything from current Mac state.
-
-### "Need to completely remove PUSH"
-
-```bash
-sudo bash /path/to/PUSH-deployment-fixed/push-uninstall.sh
-```
-
-See [Installation#uninstalling](Installation#uninstalling) for options.
-
-## Getting help
-
-If you've worked through this page and the issue persists:
-
-1. **Capture the log:**
-   ```bash
-   sudo cat /Library/Management/PUSH/logs/push.log > ~/Desktop/push-debug.log
-   sudo push-cli config show > ~/Desktop/push-config.txt
-   sudo cat /Library/Management/PUSH/state.json > ~/Desktop/push-state.json
-   ```
-
-2. **Note the timestamps** of when the problem occurred
-
-3. **Open a GitHub issue** with the log excerpts (REDACT any passwords or PII first)
-
-For quick help on the pilot, contact Sebastian directly via Slack/Teams.
+Previous-package backups are under `/Library/Management/PUSH-backups`; configuration-edit backups are under `config-backups`. Keep logs/state private when they identify users or your environment. Copy summary is intended for a concise readiness report; it does not run a fresh check.

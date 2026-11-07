@@ -1,105 +1,49 @@
 # PUSH — Proactive Update Scheduling Helper
 
-PUSH is a macOS update enforcement tool for Jamf-managed environments. It detects available macOS updates, nudges users to install them through escalating UI prompts, and triggers forced installs when deadlines pass — all while reporting compliance state back to Jamf for fleet-wide visibility.
+**Developer: Sebastian Santos** · MIT license · Attribution ID: `PUSH-DEV-SEBASTIAN-SANTOS`
 
-**Current status:** v1.1 pilot-ready (May 2026). End-to-end verified on Apple Silicon VMs upgrading 15.0 → 26.4.1.
+PUSH helps administrators discover macOS updates, remind users, manage approved app updates, and guide Jamf device registration. The native **PUSH Admin** companion provides configuration editing, popup previews, catalog listing, and an installed-readiness dashboard.
 
-## What PUSH does
+**Current test release: PUSH engine 1.6.0 + PUSH Admin 0.5.0.** Built for macOS 14 or later, Apple Silicon and Intel. This is an unsigned local test prerelease with ad-hoc signed binaries, not a notarized fleet deployment release.
 
-- **Detects updates** automatically via Apple's `mdmclient` and `softwareupdate`
-- **Nudges users** with hourly toasts and daily soft-nudge popups within the configured alert window
-- **Lets users schedule** their own install time, capped at the deadline
-- **Forces install** silently when the deadline passes (mist-cli + startosinstall)
-- **Captures end-user password** during soft-nudge engagement (no admin password sharing required)
-- **Switches desktop wallpaper** when Macs fall in or out of compliance
-- **Monitors uptime** and sends reboot reminders for Macs that stay up too long
-- **Reports to Jamf** via Extension Attributes after every check, with auto-recon
+[Download the current test release](https://github.com/sebastiansantos1986/PUSH/releases/tag/v1.6.0-readiness) · [Source repository](https://github.com/sebastiansantos1986/PUSH) · [Installation](Installation)
 
-## Quick navigation
+## Start here
 
-| Page | Description |
+1. Quit PUSH Admin and let any active PUSH command finish.
+2. Install **PUSH-Readiness-0.5.0.pkg** from the release page. It includes the engine and companion.
+3. Open **Applications → PUSH Admin → Readiness**.
+4. Review the installed policy and saved evidence before enabling monitoring.
+
+Installation preserves existing settings and credentials, backs up previous files, and leaves **both monitors paused**. It does not launch PUSH, register a Mac, update apps, download macOS, or restart the Mac.
+
+## Documentation
+
+| Page | What you will find |
 | --- | --- |
-| [Installation](Installation) | Building, packaging, and deploying PUSH |
-| [Configuration](Configuration) | Full config.yaml reference |
-| [User-Experience](User-Experience) | All popup states with screenshots |
-| [CLI-Reference](CLI-Reference) | Every command explained |
-| [Apple-Silicon-Setup](Apple-Silicon-Setup) | Keychain password configuration |
-| [Jamf-Integration](Jamf-Integration) | EA, Smart Groups, automation scripts |
-| [Troubleshooting](Troubleshooting) | Common issues and log reading |
+| [Installation](Installation) | Downloads, installation, building and package preservation |
+| [PUSH Admin](PUSH-Admin) | Drafts, configuration editing, catalog and branding |
+| [Readiness & Next Action](Readiness) | Monitoring health, saved evidence and next steps |
+| [Configuration](Configuration) | Setup-once policy, hourly reminders and YAML deadline overrides |
+| [User Experience](User-Experience) | Toasts, scheduling, appearance and button behavior |
+| [CLI Reference](CLI-Reference) | Read-only, preview, discovery and live-action commands |
+| [App Updates](App-Updates) | Approved Chrome, Firefox and VS Code updates |
+| [Entra Registration](Entra-Registration) | Local evidence, reminder stages and Self Service workflow |
+| [Apple Silicon Setup](Apple-Silicon-Setup) | Managed authorization without end-user password capture |
+| [Jamf Integration](Jamf-Integration) | Enrollment, local reporting and existing integration scripts |
+| [Testing](Testing) | Safe previews and release verification limits |
+| [Troubleshooting](Troubleshooting) | Missing reminders, hidden popups and saved-state issues |
 
-## How it works
+## What changed from the older wiki
 
-```
-LaunchDaemon fires (every 1h)
-    ↓
-auto-check runs
-    ↓
-reboot/uptime policy evaluates
-    ↓
-Over threshold and no update install pending?
-    YES → show restart reminder or forced countdown
-    NO  → continue update lifecycle
-    ↓
-mdmclient + softwareupdate detect updates
-    ↓
-First detection?
-    YES → set deadline (5d minor / 7d major), show softNudge
-    NO  → continue lifecycle
-    ↓
-Within alert window (default 8am–6pm, weekdays)?
-    NO  → quiet mode (Jamf EA still updates)
-    YES → continue
-    ↓
-Past deadline?
-    YES → forced install (silent, mist-cli + startosinstall)
-          ↓ (skipped if user is in active screen-share)
-    NO  → toast every hour, soft nudge once per day
-    ↓
-User engages soft nudge:
-    "Begin Upgrade"     → preflight → install
-    "Schedule"          → date picker (capped at deadline)
-    "Later"             → deferral counted, schedule continues
-    ↓
-Install starts
-    ↓
-caffeinate prevents sleep
-    ↓
-mist-cli download (major) OR softwareupdate (minor)
-    ↓
-startosinstall → reboot
-    ↓
-Mac comes back at target version
-    ↓
-Next auto-check → jamf recon → EA shows "Compliant"
-    ↓
-Wallpaper transitions to compliant background
-```
+- End-user password capture and password-prompt fallback are disabled. Missing unattended authorization is an IT setup issue.
+- Discovery can follow eligible new releases when administrators opt into tracking. YAML deadlines remain authoritative overrides.
+- Manual popup commands simulate responses instead of starting upgrades. Live notifications remain separate actions.
+- Approved third-party app management and registration reminders are opt-in modules.
+- Readiness distinguishes loaded, paused, missing, unknown, unfinished and overdue monitoring. A saved due date does not prove that a service is running.
 
-## Requirements
+## Verification
 
-- macOS 13.0 Ventura or later
-- Apple Silicon (Intel currently untested)
-- Jamf Pro (recommended for fleet visibility)
-- mist-cli 2.2+ (bundled in deployment .pkg, lazy-installed at first use)
-- desktoppr (bundled, lazy-installed if wallpaper switching is enabled)
-- Xcode 15+ to build from source
+The current release passed **242 engine regression checks and 182 companion offline checks**. Release builds and installer contents were inspected. These results do not establish live update, registration or visual behavior. No package was installed and no app, live update, registration, upgrade or restart was run during that verification.
 
-## Repository structure
-
-The repo contains four related top-level folders:
-
-| Folder | Purpose |
-|---|---|
-| `push-cli/`, `push-ui/` | Swift source for the daemon and UI app |
-| `PUSH-deployment-fixed/` | Package builder — produces the installable .pkg |
-| `jamf-setup/` | Automation script that creates the EA and Smart Groups in Jamf |
-| `jamf-ea-fix/` | Automation script that updates existing EA scripts in Jamf |
-
-## Acknowledgements
-
-Built on the shoulders of the Mac Admins community. Real thanks to the people behind:
-- **mist-cli** by Nindi Gill
-- **desktoppr** by Armin Briegel
-- **SOFA** by Mac Admins Open Source
-- **nudge** by Erik Gomez and contributors
-- **super (S.U.P.E.R.M.A.N.)** by Kevin M. White
+Older screenshots in this wiki depict historical layouts. Git history retains earlier documentation; the current pages describe 1.6.0 / 0.5.0.

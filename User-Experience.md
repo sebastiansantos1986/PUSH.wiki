@@ -1,205 +1,43 @@
 # User Experience
 
-PUSH communicates with users through a series of escalating UI states. All popups respect the configured alert window (default 8am–6pm weekdays) and meeting detection.
+Developer: Sebastian Santos. Current engine 1.6.0 / Admin 0.5.0.
 
----
+## Toast and full prompt
 
-## Soft Nudge
+The compact toast is a reminder between full prompts. Its Later button and close button do not request an installation or consume a macOS deferral. A live toast's Install choice can request the real installation workflow.
 
-The soft nudge appears once per day. Users can defer up to the configured maximum (default 3 times). Each deferral is recorded and reported to Jamf.
+The full macOS prompt shows the current/required versions, deadline, deferral information and available actions. Explicit Later can count toward the macOS deferral budget. Schedule opens a reminder date picker; this schedules a **reminder**, not an unconditional unattended installation appointment. Deadline and live-policy restrictions still apply.
 
-![Soft Nudge](screenshots/softnudge.png)
+A configured hard block or install-after-deadline policy can escalate behavior. Timing alone does not bypass managed authorization or installation preflight.
 
-- Shows current vs required macOS version
-- Displays days remaining until deadline and deferrals left
-- **Remind Me Later** — costs one deferral, nudge returns tomorrow
-- **Begin Upgrade** — starts the install workflow immediately
+## Preview versus live prompt
 
-```bash
-sudo push-cli popup softNudge
-```
+| How it is opened | Behavior |
+| --- | --- |
+| PUSH Admin Popup Studio | Simulated button actions and sample state |
+| `push-cli popup <state>` | Manual UI test; reports the selected action without invoking an upgrade |
+| `apps preview` / `entra preview` | Simulated module preview |
+| Scheduled checks / live notify commands | Real policy; Install or Update choices can invoke real actions |
+| Live Entra Register Now | Opens the configured Self Service policy; does not prove registration completed |
 
----
+A preview may show the currently configured target even when the Mac is already compliant. That is a layout test, not a new update assessment.
 
-## Hard Block
+## Button responses
 
-Appears when the deadline has passed or all deferrals are exhausted. The user cannot dismiss this popup — they must install.
+The CLI waits for the displayed popup's response. Install, Later, close, reminder scheduling and timeout are distinguished. A launch failure is not a user choice. Toast timeout is distinct from a scheduling response.
 
-![Hard Block](screenshots/hardblock.png)
+In manual tests, clicking Install only reports the preview choice. In a live workflow, selecting an installation action can start a real update. For safe evaluation, use [Testing](Testing) rather than `auto-check --force`.
 
-- Red urgent header
-- No deferral option
-- Full-screen frost overlay mode available via `hardBlockFullscreen: true`
+## Appearance and branding
 
-```bash
-sudo push-cli popup hardBlock
-```
+Set organization details, messages, accent color and logo using Admin. Choose a preview image directly in Popup Studio and check it in the popup preview. `ui.logoPath` references a deployed asset; `ui.sfSymbolName` can select a symbol.
 
----
+`ui.popupBackgroundStyle` supports `solid` or `frosted`, with `ui.popupOpacityPercent` for appearance. Preview solid and frosted styles on the actual test Mac; macOS accessibility and appearance settings can affect translucency. Review every button in Studio and with a standalone preview before enabling live monitoring.
 
-## Toast Notification
+## Restart prompts
 
-A lightweight corner notification that appears every hour between nudges. Non-blocking — users can dismiss it or act on it.
+Uptime policy and an OS installation restart are separate contexts. Use `popup rebootNudge` or `popup rebootForce` for simulated layout/button testing. Live `reboot` actions can restart the Mac and belong in a planned operational test, not a visual-only test.
 
-![Toast](screenshots/toast.png)
+The current policy disables password-capture prompts. Missing managed authorization is reported for IT. It does not ask an end user to supply a login password as an installation fallback.
 
-- Personalized greeting using the logged-in user's name
-- Countdown timer (pauses on hover)
-- **Later** — dismisses without counting a deferral
-- **Install Now** — starts the install workflow
-
-```bash
-sudo push-cli popup toast
-```
-
----
-
-## Password Prompt
-
-Appears on Apple Silicon Macs when no valid user password is saved in Keychain. Required for `startosinstall` to authenticate.
-
-![Password Prompt](screenshots/password.png)
-
-> **Tip:** Check the saved-password status with `sudo push-cli auth show-user-password`.
-
-```bash
-sudo push-cli popup passwordPrompt
-```
-
----
-
-## Downloading — Connecting
-
-Shown immediately when the download begins, before the first bytes arrive.
-
-![Downloading 0%](screenshots/downloading-0.png)
-
-```bash
-sudo push-cli popup downloading --download-progress 0.0 --download-subtitle "Connecting to Apple servers…"
-```
-
----
-
-## Downloading — In Progress
-
-Real-time download progress tracked via disk usage of the installer file.
-
-![Downloading 42%](screenshots/downloading-42.png)
-
-```bash
-sudo push-cli popup downloading --download-progress 0.42 --download-subtitle "Downloading macOS… 42.0%"
-```
-
----
-
-## Downloading — Finalizing
-
-When the file size exceeds the initial estimate, the subtitle switches to GB-based tracking.
-
-![Downloading 96%](screenshots/downloading-96.png)
-
-```bash
-sudo push-cli popup downloading --download-progress 0.96 --download-subtitle "Finalizing download… 11 of 13 GB"
-```
-
----
-
-## Installing
-
-Shown while `startosinstall` is preparing the upgrade. Progress is time-based (0→92% over 15 minutes) with a live countdown.
-
-![Installing](screenshots/installing.png)
-
-- Progress bar animates smoothly over the expected install time
-- Subtitle counts down minutes until restart
-- Machine reboots automatically when startosinstall finishes
-
-```bash
-sudo push-cli popup installing
-```
-
----
-
-## Restart Required
-
-Appears for minor updates that require a quick restart (native pending update path).
-
-![Rebooting](screenshots/rebooting.png)
-
-- 60-second countdown
-- **Restart Now** — triggers restart immediately
-- Auto-restarts when countdown reaches zero
-
-```bash
-sudo push-cli popup rebooting
-```
-
----
-
-## Uptime Restart Reminder
-
-Appears when `uptime.enabled` is true and the Mac has been running longer than `uptime.warningThresholdDays`.
-
-- **Later** — records a reboot deferral and waits `uptime.promptIntervalDays` before prompting again
-- **Restart Now** — restarts the Mac in the automatic `auto-check` flow
-
-```bash
-sudo push-cli reboot nudge
-```
-
-Manual `reboot nudge` is safe for testing and does not restart unless `--restart` is included.
-
----
-
-## Forced Uptime Restart
-
-Appears when the Mac reaches `uptime.forceThresholdDays` or uses all `uptime.maxDeferrals`.
-
-- Countdown uses `uptime.forceTimerSeconds`
-- Automatic `auto-check` flow restarts when the countdown completes
-- Force restart can be delayed during meetings if `uptime.skipDuringMeeting` is true
-
-```bash
-sudo push-cli reboot force --timer 300
-```
-
----
-
-## Already Compliant
-
-Shown when the machine is already running the required version.
-
-![Compliant](screenshots/compliant.png)
-
-```bash
-sudo push-cli popup compliant
-```
-
----
-
-## Error
-
-Shown when something goes wrong during download or install. Includes the specific error message and IT contact info if configured.
-
-![Error](screenshots/error.png)
-
-```bash
-sudo push-cli popup error --error "Could not download the macOS installer. Please contact IT support."
-```
-
----
-
-## Disk Space Insufficient
-
-Shown when the Mac doesn't have enough free space to install the upgrade (default minimum: 40 GB).
-
-![Disk Space](screenshots/diskspace.png)
-
-- Shows available vs required storage with a visual gauge
-- Actionable tips to free up space
-- **Open Storage Settings** — opens macOS Storage management
-- **Contact IT** — dismisses and lets IT know
-
-```bash
-sudo push-cli popup preflightDisk --disk-available 8.5 --disk-required 40
-```
+Historical screenshots remain in the wiki repository. They are not evidence of the current layout or validation of current button behavior.
