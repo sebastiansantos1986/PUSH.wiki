@@ -1,6 +1,6 @@
 # Wallpaper and delivery history
 
-Developer: Sebastian Santos · Engine 1.9.1 / Admin 1.1.0 / JamfCheckIn 1.1.0.
+Developer: Sebastian Santos · Engine 1.11.0 / Admin 1.3.0 / JamfCheckIn 1.1.1.
 
 Both features are available in PUSH Admin; wallpaper is opt-in.
 

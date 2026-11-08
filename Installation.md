@@ -1,13 +1,13 @@
 # Installation
 
-Developer: Sebastian Santos · Engine 1.9.1 / Admin 1.1.0 / JamfCheckIn 1.1.0.
+Developer: Sebastian Santos · Engine 1.11.0 / Admin 1.3.0 / JamfCheckIn 1.1.1.
 
-[Download release assets](https://github.com/sebastiansantos1986/PUSH/releases/tag/v1.9.1-admin-1.1.0).
+[Download release assets](https://github.com/sebastiansantos1986/PUSH/releases/tag/v1.11.0-admin-1.3.0).
 
 | Installer | Use |
 | --- | --- |
-| PUSH-Admin-1.1.0.pkg | IT workstations only; does not activate PUSH. |
-| PUSH-Client-1.9.1.pkg | Generic client: PUSH + JamfCheckIn, preserves existing YAML, pauses both monitors. Fresh policy disables automation and enables dry-run. |
+| PUSH-Admin-1.3.0.pkg | IT workstations only; does not activate PUSH. |
+| PUSH-Client-1.11.0.pkg | Generic client: PUSH + JamfCheckIn, preserves existing YAML, pauses both monitors. Fresh policy disables automation and enables dry-run. |
 | PUSH-Configured-Client.pkg | Built by Admin: reviewed YAML/images included; replaces previous policy after backup; explicit paused/live installation mode. |
 
 Employee clients do not receive Admin or a second menu app. The old PUSH Status menu is retired after backup. An Admin app from an older combined package is not silently deleted: remove it through your management workflow on employee Macs after review.
@@ -31,3 +31,7 @@ bash Packaging/build-test-release.sh "$PWD/artifacts"
 Choose a new output directory. This builds generic engine, client and Admin packages without installing them. Admin contains the matching generic client as a resource for export/build, not as an automatically installed component.
 
 Local binaries are ad-hoc signed and installers unsigned. Developer ID signing/notarization and a managed pilot remain before production rollout. See the repository guides for signature/profile scope.
+
+## Popup experience release
+
+See [Popup Experience](Popup-Experience) for customizable major-demo/notice windows, personalized banners, standalone notices, Apple hardware checks and the isolated major-only package. Optional upgrades remain simulation-only. Existing required-update windows retain their layouts.

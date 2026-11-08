@@ -45,3 +45,7 @@ Historical screenshots remain in the wiki repository. They are not evidence of t
 ## Current additions
 
 [Deadline Recovery](Deadline-Recovery) explains failed post-deadline attempts with persistent guarded countdowns. [JamfCheckIn](JamfCheckIn) is the only employee menu app; there is no second PUSH menu. [Wallpaper and History](Wallpaper-and-History) separates actual delivery evidence from attempted launches. Fresh policy does not restrict reminders to working hours unless `schedule.respectAlertWindow` is enabled.
+
+## Popup experience release
+
+See [Popup Experience](Popup-Experience) for customizable major-demo/notice windows, personalized banners, standalone notices, Apple hardware checks and the isolated major-only package. Optional upgrades remain simulation-only. Existing required-update windows retain their layouts.

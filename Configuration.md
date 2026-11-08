@@ -1,6 +1,6 @@
 # Configuration
 
-Developer: Sebastian Santos · PUSH engine 1.9.1 / Admin 1.1.0 / JamfCheckIn 1.1.0.
+Developer: Sebastian Santos · PUSH engine 1.11.0 / Admin 1.3.0 / JamfCheckIn 1.1.1.
 
 PUSH uses `/Library/Management/PUSH/config.yaml` for managed YAML. PUSH Admin can import, validate, edit, export and apply a draft. Readiness reports installed settings, not that draft.
 

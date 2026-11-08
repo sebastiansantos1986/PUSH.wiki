@@ -19,6 +19,8 @@
 - [Testing](Testing)
 - [Troubleshooting](Troubleshooting)
 
-[Download test release](https://github.com/sebastiansantos1986/PUSH/releases/tag/v1.9.1-admin-1.1.0)
+[Download test release](https://github.com/sebastiansantos1986/PUSH/releases/tag/v1.11.0-admin-1.3.0)
 
 Developer: Sebastian Santos
+
+- [Popup Experience](Popup-Experience)

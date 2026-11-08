@@ -1,6 +1,6 @@
 # JamfCheckIn integration
 
-Developer: Sebastian Santos · Engine 1.9.1 / Admin 1.1.0 / JamfCheckIn 1.1.0.
+Developer: Sebastian Santos · Engine 1.11.0 / Admin 1.3.0 / JamfCheckIn 1.1.1.
 
 JamfCheckIn remains the employee menu app. Its existing device/check-in/inventory features are retained; the PUSH card adds managed target/deadline, next toast, saved progress/failures and eligible recovery countdowns.
 

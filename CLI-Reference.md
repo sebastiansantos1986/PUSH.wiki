@@ -89,3 +89,7 @@ Review the installed policy before enabling a schedule. Default macOS/app interv
 Live `reboot nudge`, `reboot force` and `reboot now --confirm` belong to operational restart workflows. Use `popup rebootNudge` / `popup rebootForce` for appearance-only tests. Do not reset installation flags to bypass a pending reboot without investigating the actual installation state.
 
 See [Testing](Testing) for the recommended safe sequence and [Configuration](Configuration) for YAML policy.
+
+## Popup experience release
+
+See [Popup Experience](Popup-Experience) for customizable major-demo/notice windows, personalized banners, standalone notices, Apple hardware checks and the isolated major-only package. Optional upgrades remain simulation-only. Existing required-update windows retain their layouts.

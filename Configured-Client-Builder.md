@@ -1,13 +1,13 @@
 # Configured Client Builder
 
-Developer: Sebastian Santos · Engine 1.9.1 / Admin 1.1.0 / JamfCheckIn 1.1.0.
+Developer: Sebastian Santos · Engine 1.11.0 / Admin 1.3.0 / JamfCheckIn 1.1.1.
 
 Build one employee installer from your reviewed draft in **Deployment → Build the complete client installer**.
 
 ## Included
 
-- PUSH engine 1.9.1 and native popups.
-- JamfCheckIn 1.1.0 as the only menu app.
+- PUSH engine 1.11.0 and native popups.
+- JamfCheckIn 1.1.1 as the only menu app.
 - Approved YAML and selected logo/wallpaper images.
 - Existing client backup, migration and state-preservation preflights.
 
@@ -40,3 +40,7 @@ MDM profiles, enrollment and managed update authorization remain separate requir
 Current embedded local binaries are ad-hoc signed; generated packages are unsigned. Verify Developer ID signing/notarization before fleet rollout. Uptime gentle restart cannot be packaged with a mismatched production approval: the embedded signed executable must match the selected identity and hash.
 
 Building runs only packaging tools. It never runs an installer, PUSH or launchctl on the build Mac. The activation scripts are created for future installation, not executed during the build.
+
+## Popup experience release
+
+See [Popup Experience](Popup-Experience) for customizable major-demo/notice windows, personalized banners, standalone notices, Apple hardware checks and the isolated major-only package. Optional upgrades remain simulation-only. Existing required-update windows retain their layouts.

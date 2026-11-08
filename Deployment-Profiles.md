@@ -1,6 +1,6 @@
 # Deployment Profiles
 
-Developer: Sebastian Santos · Engine 1.9.1 / Admin 1.1.0 / JamfCheckIn 1.1.0.
+Developer: Sebastian Santos · Engine 1.11.0 / Admin 1.3.0 / JamfCheckIn 1.1.1.
 
 Profiles accompany the client but must be scoped through MDM separately. A package cannot silently install MDM-only approval payloads, enroll a Mac or create bootstrap tokens.
 

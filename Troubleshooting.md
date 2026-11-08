@@ -1,6 +1,6 @@
 # Troubleshooting
 
-Developer: Sebastian Santos · PUSH engine 1.9.1 / Admin 1.1.0 / JamfCheckIn 1.1.0.
+Developer: Sebastian Santos · PUSH engine 1.11.0 / Admin 1.3.0 / JamfCheckIn 1.1.1.
 
 Start with **PUSH Admin → Readiness → Refresh**. It reads local information only. Review whether a result is installed policy, saved evidence or an actual service observation before choosing the next action.
 

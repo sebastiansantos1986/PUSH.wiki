@@ -1,6 +1,6 @@
 # Readiness & Next Action
 
-Developer: Sebastian Santos · PUSH engine 1.9.1 / Admin 1.1.0 / JamfCheckIn 1.1.0.
+Developer: Sebastian Santos · PUSH engine 1.11.0 / Admin 1.3.0 / JamfCheckIn 1.1.1.
 
 Available in PUSH Admin 0.5.0 with engine 1.6.0.
 

@@ -1,6 +1,6 @@
 # Deadline failure recovery
 
-Developer: Sebastian Santos · Engine 1.9.1 / Admin 1.1.0 / JamfCheckIn 1.1.0.
+Developer: Sebastian Santos · Engine 1.11.0 / Admin 1.3.0 / JamfCheckIn 1.1.1.
 
 After a failed post-deadline installation, PUSH saves a sanitized reason. The next eligible worker check can show the recovery notice with **Update now** and, for eligible temporary failures, a countdown.
 

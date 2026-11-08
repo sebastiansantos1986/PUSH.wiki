@@ -1,6 +1,6 @@
 # PUSH Admin
 
-Developer: Sebastian Santos · Engine 1.9.1 / Admin 1.1.0 / JamfCheckIn 1.1.0.
+Developer: Sebastian Santos · Engine 1.11.0 / Admin 1.3.0 / JamfCheckIn 1.1.1.
 
 Install the Admin package only on IT workstations. Employees receive the configured or generic client package instead.
 
@@ -27,3 +27,7 @@ See [Configured Client Builder](Configured-Client-Builder) for replacement behav
 - Readiness/Delivery History read installed state separately from the draft.
 
 Applying configuration or changing monitoring locally remains a separate deliberate administrator action. Installing Admin or building a client does not activate PUSH on the admin Mac.
+
+## Popup experience release
+
+See [Popup Experience](Popup-Experience) for customizable major-demo/notice windows, personalized banners, standalone notices, Apple hardware checks and the isolated major-only package. Optional upgrades remain simulation-only. Existing required-update windows retain their layouts.
