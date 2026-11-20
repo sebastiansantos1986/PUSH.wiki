@@ -16,10 +16,11 @@
 - [Entra Registration](Entra-Registration)
 - [Apple Silicon Setup](Apple-Silicon-Setup)
 - [Jamf Integration](Jamf-Integration)
+- [Self Service](Self-Service)
 - [Testing](Testing)
 - [Troubleshooting](Troubleshooting)
 
-[Download test release](https://github.com/sebastiansantos1986/PUSH/releases/tag/v1.11.0-admin-1.3.0)
+[Download test release](https://github.com/sebastiansantos1986/PUSH/releases/tag/v1.16.7-admin-1.16.10)
 
 Developer: Sebastian Santos
 

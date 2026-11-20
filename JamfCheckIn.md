@@ -1,3 +1,5 @@
+> Current release note: JamfCheckIn source is retained separately. PUSH Client 1.16.7 and Admin-exported employee packages do not deploy or replace it. The historical integration notes below are not current package installation instructions.
+
 # JamfCheckIn integration
 
 Developer: Sebastian Santos · Engine 1.11.0 / Admin 1.3.0 / JamfCheckIn 1.1.1.

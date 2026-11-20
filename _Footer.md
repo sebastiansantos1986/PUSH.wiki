@@ -1,1 +1,1 @@
-Developer: Sebastian Santos · Engine 1.11.0 / Admin 1.3.0 / JamfCheckIn 1.1.1 · Local test prerelease; production signing and managed pilot remain.
+Developer: **Sebastian Santos** · Client **1.16.7** / Admin **1.16.10** · [Pilot releases](https://github.com/sebastiansantos1986/PUSH/releases) · [Source](https://github.com/sebastiansantos1986/PUSH)
