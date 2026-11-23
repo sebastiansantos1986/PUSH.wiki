@@ -20,7 +20,7 @@
 - [Testing](Testing)
 - [Troubleshooting](Troubleshooting)
 
-[Download test release](https://github.com/sebastiansantos1986/PUSH/releases/tag/v1.16.7-admin-1.16.10)
+[Download test release](https://github.com/sebastiansantos1986/PUSH/releases/tag/v1.16.7-admin-1.16.11)
 
 Developer: Sebastian Santos
 

@@ -1,6 +1,6 @@
 # PUSH Admin
 
-Developer: Sebastian Santos · Admin 1.16.10 / Client 1.16.7
+Developer: Sebastian Santos · Admin 1.16.11 / Client 1.16.7
 
 PUSH Admin stays on IT workstations. Create Workflow guides task selection, wording/images, simulation, readiness and a configured build. Saved drafts, advanced settings, standalone notices, popup previews, wallpaper, app-update providers and Entra/restart settings remain available.
 

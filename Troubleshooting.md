@@ -1,6 +1,6 @@
 # Troubleshooting
 
-Developer: Sebastian Santos · Client 1.16.7 / Admin 1.16.10
+Developer: Sebastian Santos · Client 1.16.7 / Admin 1.16.11
 
 ## Reminders are missing
 
@@ -26,4 +26,8 @@ Use 1.16.7 or later for the nested-component correction. The exact resource-form
 
 Authorization accepted means PUSH obtained credentials; it does not prove an installer was started. Validation can stop the request before credentials are handed over. Review the next log entries for the actual failing stage. Cancellation or unavailable valid authorization prevents installation.
 
-The final nested-resource fix still needs the real test Mac’s upgrade/restart verification. See [[Testing]] and [the current release notes](https://github.com/sebastiansantos1986/PUSH/blob/main/docs/RELEASE-NOTES-1.16.7-ADMIN-1.16.10.md).
+The final nested-resource fix still needs the real test Mac’s upgrade/restart verification. See [[Testing]] and [the current release notes](https://github.com/sebastiansantos1986/PUSH/blob/main/docs/RELEASE-NOTES-1.16.7-ADMIN-1.16.11.md).
+
+## Self Service still runs Client 1.16.6
+
+Admin 1.16.11 fixes a generated-script version comparison that previously accepted 1.16.3 while displaying a 1.16.7 requirement. A 1.16.6 client could skip the updated prerequisite package. Rebuild/review/publish the existing workflow to update its Jamf script. Merely uploading a new package or installing Admin does not change the old script. The corrected script requires repair for 1.16.6 and stops if repair leaves that old version installed.

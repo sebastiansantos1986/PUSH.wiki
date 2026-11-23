@@ -1,6 +1,6 @@
 # Jamf integration
 
-Developer: Sebastian Santos · Client 1.16.7 / Admin 1.16.10
+Developer: Sebastian Santos · Client 1.16.7 / Admin 1.16.11
 
 Use PUSH Admin → Publish to Jamf. Select the reviewed deployment type and approved pilot. Publishing creates or updates owned packages/scripts/policies, validates read-back and leaves policies disabled. Activate the pilot separately after inspecting names/IDs and scope.
 

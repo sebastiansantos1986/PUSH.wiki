@@ -1,6 +1,6 @@
 # Apple Silicon authorization
 
-Developer: Sebastian Santos · Client 1.16.7 / Admin 1.16.10
+Developer: Sebastian Santos · Client 1.16.7 / Admin 1.16.11
 
 Upgrade authorization is separate from installing PUSH or approving background/notification settings. Review the endpoint’s management enrollment, bootstrap-token availability and appropriate secure-token/volume-owner authorization for the chosen route.
 

@@ -1,1 +1,1 @@
-Developer: **Sebastian Santos** · Client **1.16.7** / Admin **1.16.10** · [Pilot releases](https://github.com/sebastiansantos1986/PUSH/releases) · [Source](https://github.com/sebastiansantos1986/PUSH)
+Developer: **Sebastian Santos** · Client **1.16.7** / Admin **1.16.11** · [Pilot releases](https://github.com/sebastiansantos1986/PUSH/releases) · [Source](https://github.com/sebastiansantos1986/PUSH)

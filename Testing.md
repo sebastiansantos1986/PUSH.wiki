@@ -1,8 +1,8 @@
 # Testing
 
-Developer: Sebastian Santos · Client 1.16.7 / Admin 1.16.10
+Developer: Sebastian Santos · Client 1.16.7 / Admin 1.16.11
 
-The current client suite passes 562 checks; the Admin/export suite passes 700. Sebastian Santos attribution passes for all 161 Swift files. Universal builds, package expansion, version metadata and the embedded client byte identity are verified locally.
+The current client suite passes 562 checks; the Admin/export suite passes 707. Sebastian Santos attribution passes for all 161 Swift files. Universal builds, package expansion, version metadata and the embedded client byte identity are verified locally.
 
 [Build and safe tests](https://github.com/sebastiansantos1986/PUSH/blob/main/docs/BUILDING.md) · [Verification details](https://github.com/sebastiansantos1986/PUSH/blob/main/docs/VERIFICATION-1.16.7.md)
 

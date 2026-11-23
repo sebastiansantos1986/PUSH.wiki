@@ -1,6 +1,6 @@
 # Configured client builder
 
-Developer: Sebastian Santos · Admin 1.16.10
+Developer: Sebastian Santos · Admin 1.16.11
 
 Create Workflow → choose tasks → customize → simulate → check readiness → build. Review the YAML, images, package contents, manifests and activation choice. Employee packages contain PUSH without Admin or JamfCheckIn. Production code-signing/profile identity and endpoint authorization must match your deployment.
 
